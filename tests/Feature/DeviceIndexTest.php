@@ -38,4 +38,15 @@ class DeviceIndexTest extends TestCase
             ->assertOk()
             ->assertSee('Belum ada perangkat terdaftar.');
     }
+
+    public function test_modal_panel_is_clickable_inside_centering_wrapper(): void
+    {
+        // Wrapper pemusat memakai pointer-events-none; panel wajib pointer-events-auto,
+        // kalau tidak semua klik di dalam modal tembus ke overlay dan menutup modal.
+        $this->actingAs(User::factory()->create())
+            ->get(route('devices.index'))
+            ->assertOk()
+            ->assertSee('pointer-events-none', false)
+            ->assertSee('pointer-events-auto', false);
+    }
 }
