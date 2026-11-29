@@ -8,7 +8,6 @@ class StoreDeviceRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        // Akses sudah dijaga middleware 'auth'. Policy ditambah saat edit/hapus.
         return true;
     }
 

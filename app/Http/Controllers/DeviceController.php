@@ -6,6 +6,8 @@ use Illuminate\Http\Request;
 use Illuminate\View\View;
 use App\Http\Requests\StoreDeviceRequest;
 use App\Models\Device;
+use App\Http\Requests\UpdateDeviceRequest;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Str;
 
@@ -49,5 +51,28 @@ class DeviceController extends Controller
         } while (Device::where('device_code', $code)->exists());
 
         return $code;
+    }
+
+    public function update(UpdateDeviceRequest $request, Device $device): RedirectResponse
+    {
+        $device->fill($request->validated());
+
+        // D7: alat menjemput konfigurasi dari respons POST; config_version memberi tahu ada perubahan.
+        if ($device->isDirty(['warning_ppm', 'danger_ppm', 'send_interval_seconds', 'buzzer_max_seconds'])) {
+            $device->config_version++;
+        }
+
+        $device->save();
+
+        return redirect()->route('devices.index')->with('status', 'Perangkat diperbarui.');
+    }
+
+    public function destroy(Device $device): RedirectResponse
+    {
+        Gate::authorize('delete', $device);
+
+        $device->delete();
+
+        return redirect()->route('devices.index')->with('status', 'Perangkat dihapus.');
     }
 }
