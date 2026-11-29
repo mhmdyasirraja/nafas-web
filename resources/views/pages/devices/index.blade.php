@@ -1,4 +1,22 @@
 <x-app-layout title="Perangkat">
+    @if (session('new_device'))
+        <div class="mb-6 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900" role="alert">
+            <p class="font-medium">Perangkat "{{ session('new_device.name') }}" berhasil didaftarkan.</p>
+            <p class="mt-2">Salin token ini sekarang. Token <strong>tidak akan ditampilkan lagi</strong>.</p>
+            <p class="mt-2">Kode perangkat: <code
+                    class="rounded bg-white px-1.5 py-0.5">{{ session('new_device.code') }}</code></p>
+            <p class="mt-1">Token: <code
+                    class="break-all rounded bg-white px-1.5 py-0.5">{{ session('new_device.token') }}</code></p>
+        </div>
+    @endif
+
+    <div class="mb-4 flex justify-end">
+        <button type="button" x-data="" x-on:click.prevent="$dispatch('open-modal', 'add-device')"
+            class="rounded-lg bg-sidebar px-4 py-2 text-sm font-medium text-white hover:opacity-90">
+            Tambah perangkat
+        </button>
+    </div>
+
     @if ($devices->isEmpty())
         <p class="text-gray-500">Belum ada perangkat terdaftar.</p>
     @else
@@ -39,4 +57,6 @@
             </table>
         </div>
     @endif
+
+    @include('pages.devices._create-modal')
 </x-app-layout>

@@ -4,6 +4,10 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use App\Http\Requests\StoreDeviceRequest;
+use App\Models\Device;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Str;
 
 class DeviceController extends Controller
 {
@@ -16,5 +20,34 @@ class DeviceController extends Controller
             ->get();
 
         return view('pages.devices.index', compact('devices'));
+    }
+
+    public function store(StoreDeviceRequest $request): RedirectResponse
+    {
+        [$plainToken, $tokenHash] = Device::generateToken();
+
+        // make() lewat relasi mengisi user_id otomatis; $fillable membuang field asing.
+        $device = $request->user()->devices()->make($request->validated());
+        $device->forceFill([
+            'device_code' => $this->generateDeviceCode(),
+            'token_hash' => $tokenHash,
+        ])->save();
+
+        return redirect()
+            ->route('devices.index')
+            ->with('new_device', [
+                'name' => $device->name,
+                'code' => $device->device_code,
+                'token' => $plainToken,
+            ]);
+    }
+
+    private function generateDeviceCode(): string
+    {
+        do {
+            $code = 'CO-' . Str::upper(Str::random(6));
+        } while (Device::where('device_code', $code)->exists());
+
+        return $code;
     }
 }

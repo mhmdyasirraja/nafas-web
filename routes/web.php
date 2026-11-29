@@ -20,7 +20,7 @@ Route::middleware('auth')->group(function () {
     Route::resource('perangkat', DeviceController::class)
         ->parameters(['perangkat' => 'device'])
         ->names('devices')
-        ->only(['index']);
+        ->only(['index', 'store']);
 });
 
 require __DIR__ . '/auth.php';
