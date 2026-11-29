@@ -117,4 +117,42 @@ class DeviceManageTest extends TestCase
         $this->delete(route('devices.destroy', $device))->assertRedirect('/login');
         $this->assertModelExists($device);
     }
+
+    public function test_index_renders_edit_and_delete_modals_for_own_device(): void
+    {
+        $user = User::factory()->create();
+        $device = Device::factory()->for($user)->create();
+
+        $this->actingAs($user)
+            ->get(route('devices.index'))
+            ->assertOk()
+            ->assertSee('edit-device-' . $device->id)
+            ->assertSee('delete-device-' . $device->id);
+    }
+
+    public function test_failed_update_uses_named_error_bag_and_shows_message(): void
+    {
+        $user = User::factory()->create();
+        $device = Device::factory()->for($user)->create();
+        $payload = $this->payload([
+            'warning_ppm' => 40,
+            'danger_ppm' => 35,
+            '_editing' => $device->id,
+        ]);
+
+        $this->actingAs($user)
+            ->from(route('devices.index'))
+            ->put(route('devices.update', $device), $payload)
+            ->assertRedirect(route('devices.index'))
+            ->assertSessionHasErrors('warning_ppm', null, 'updateDevice');
+
+        // Bag default (dibaca modal "Tambah perangkat") harus tetap kosong.
+        $this->assertTrue(session('errors')->getBag('default')->isEmpty());
+
+        $this->actingAs($user)
+            ->from(route('devices.index'))
+            ->followingRedirects()
+            ->put(route('devices.update', $device), $payload)
+            ->assertSee('Ambang Waspada harus lebih kecil dari ambang Bahaya.');
+    }
 }

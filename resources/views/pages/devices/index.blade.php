@@ -1,4 +1,10 @@
 <x-app-layout title="Perangkat">
+    @if (session('status'))
+        <div class="mb-6 rounded-lg border border-green-200 bg-green-50 p-4 text-sm text-green-800" role="status">
+            {{ session('status') }}
+        </div>
+    @endif
+
     @if (session('new_device'))
         <div class="mb-6 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900" role="alert">
             <p class="font-medium">Perangkat "{{ session('new_device.name') }}" berhasil didaftarkan.</p>
@@ -28,6 +34,7 @@
                         <th class="px-4 py-3">Lokasi</th>
                         <th class="px-4 py-3">Status</th>
                         <th class="px-4 py-3">Terakhir terlihat</th>
+                        <th class="px-4 py-3 text-right">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100">
@@ -51,11 +58,24 @@
                             <td class="px-4 py-3 text-gray-600">
                                 {{ $device->last_seen_at?->locale('id')->diffForHumans() ?? 'Belum pernah' }}
                             </td>
+                            <td class="whitespace-nowrap px-4 py-3 text-right">
+                                <button type="button" x-data=""
+                                    x-on:click.prevent="$dispatch('open-modal', 'edit-device-{{ $device->id }}')"
+                                    class="text-sm font-medium text-gray-700 hover:text-gray-900">Ubah</button>
+                                <button type="button" x-data=""
+                                    x-on:click.prevent="$dispatch('open-modal', 'delete-device-{{ $device->id }}')"
+                                    class="ml-3 text-sm font-medium text-status-bahaya hover:opacity-80">Hapus</button>
+                            </td>
                         </tr>
                     @endforeach
                 </tbody>
             </table>
         </div>
+
+        @foreach ($devices as $device)
+            @include('pages.devices._edit-modal', ['device' => $device])
+            @include('pages.devices._delete-modal', ['device' => $device])
+        @endforeach
     @endif
 
     @include('pages.devices._create-modal')
