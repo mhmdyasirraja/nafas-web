@@ -7,12 +7,12 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Support\Str;
 
 class Device extends Model
 {
-    // Hanya field yang boleh diisi dari form pengguna.
-    // device_code, token_hash, last_seen_at, dst. diisi oleh server.
+    use HasFactory;
     protected $fillable = [
         'name',
         'location',
