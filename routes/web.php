@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\DeviceController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 
@@ -16,7 +17,10 @@ Route::middleware('auth')->group(function () {
 
     Route::view('/riwayat', 'pages.history')->name('history');
     Route::view('/pemberitahuan', 'pages.notifications')->name('notifications');
-    Route::view('/perangkat', 'pages.devices.index')->name('devices.index');
+    Route::resource('perangkat', DeviceController::class)
+        ->parameters(['perangkat' => 'device'])
+        ->names('devices')
+        ->only(['index']);
 });
 
 require __DIR__ . '/auth.php';
