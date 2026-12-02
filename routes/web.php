@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\DeviceController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\HistoryController;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/dashboard');
@@ -15,7 +16,8 @@ Route::middleware('auth')->group(function () {
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
-    Route::view('/riwayat', 'pages.history')->name('history');
+    Route::get('/riwayat', [HistoryController::class, 'index'])->name('history');
+    Route::get('/riwayat/data', [HistoryController::class, 'data'])->name('history.data');
     Route::view('/pemberitahuan', 'pages.notifications')->name('notifications');
     Route::resource('perangkat', DeviceController::class)
         ->parameters(['perangkat' => 'device'])
