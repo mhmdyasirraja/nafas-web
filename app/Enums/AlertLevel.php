@@ -17,4 +17,25 @@ enum AlertLevel: string
             default => self::Aman,
         };
     }
+
+    /** Bobot keparahan untuk membandingkan status (dipakai agregasi per bucket). */
+    public function severity(): int
+    {
+        return match ($this) {
+            self::Aman => 1,
+            self::Waspada => 2,
+            self::Bahaya => 3,
+        };
+    }
+
+    public static function fromSeverity(int $severity): ?self
+    {
+        foreach (self::cases() as $case) {
+            if ($case->severity() === $severity) {
+                return $case;
+            }
+        }
+
+        return null; // 0 = bucket tanpa status valid (sensor error)
+    }
 }

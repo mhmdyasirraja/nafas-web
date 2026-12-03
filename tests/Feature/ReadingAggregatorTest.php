@@ -22,12 +22,12 @@ class ReadingAggregatorTest extends TestCase
         $this->now = CarbonImmutable::parse('2026-11-29 12:00:00', 'UTC');
     }
 
-    private function reading(Device $device, string $at, ?float $ppm): void
+    private function reading(Device $device, string $at, ?float $ppm, string $level = 'aman'): void
     {
         SensorReading::create([
             'device_id' => $device->id,
             'co_ppm' => $ppm,
-            'status_level' => $ppm === null ? null : 'aman',
+            'status_level' => $ppm === null ? null : $level,
             'sensor_status' => $ppm === null ? 'error' : 'ok',
             'recorded_at' => CarbonImmutable::parse($at, 'UTC'),
         ]);
@@ -58,6 +58,7 @@ class ReadingAggregatorTest extends TestCase
 
         $this->assertCount(1, $result);
         $this->assertNull($result[0]['ppm']);
+        $this->assertNull($result[0]['level']);
     }
 
     public function test_excludes_other_devices_and_readings_outside_window(): void
@@ -89,5 +90,19 @@ class ReadingAggregatorTest extends TestCase
         sort($sorted);
         $this->assertSame($sorted, $times);
         $this->assertCount(3, $result);
+    }
+
+    public function test_bucket_level_is_most_severe_not_alphabetical_max(): void
+    {
+        $device = Device::factory()->create();
+        // Jebakan: 'waspada' > 'bahaya' secara abjad, padahal Bahaya lebih parah.
+        $this->reading($device, '2026-11-29 11:00:10', 20.0, 'waspada');
+        $this->reading($device, '2026-11-29 11:01:10', 80.0, 'bahaya');
+        $this->reading($device, '2026-11-29 11:02:10', 10.0, 'aman');
+
+        $result = (new ReadingAggregator)->aggregate($device, HistoryRange::TwentyFourHours, $this->now);
+
+        $this->assertCount(1, $result);
+        $this->assertSame('bahaya', $result[0]['level']);
     }
 }

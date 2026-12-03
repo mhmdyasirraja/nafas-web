@@ -37,7 +37,8 @@ class HistoryDataTest extends TestCase
             ->assertJsonPath('range', '1h')
             ->assertJsonPath('bucket_seconds', 60)
             ->assertJsonCount(1, 'points')
-            ->assertJsonPath('points.0.ppm', 33.3);
+            ->assertJsonPath('points.0.ppm', 33.3)
+            ->assertJsonPath('points.0.level', 'waspada');
     }
 
     public function test_range_defaults_to_24h(): void
