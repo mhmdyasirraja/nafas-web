@@ -102,7 +102,7 @@
                 <p class="font-medium" data-selected-value>-</p>
             </div>
             <p class="mt-2 text-xs text-gray-500" data-chart-note>Klik atau ketuk grafik untuk memilih titik.</p>
-        </section>
+        </section>  
 
         <div class="mt-6 grid gap-4 lg:grid-cols-2">
             <section class="rounded-lg border border-gray-200 bg-white p-4">
@@ -129,7 +129,7 @@
 
             <section class="rounded-lg border border-gray-200 bg-white p-4">
                 <h2 class="text-sm font-medium text-gray-900">Peristiwa pada periode ini</h2>
-                <p class="mt-3 text-sm text-gray-500">Segera hadir.</p>
+                <p class="mt-3 text-sm text-gray-500">Segera hadir</p>
             </section>
         </div>
     @endif
