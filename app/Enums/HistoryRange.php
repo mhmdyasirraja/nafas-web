@@ -27,4 +27,13 @@ enum HistoryRange: string
             self::SevenDays => 1800,       // 336 titik
         };
     }
+
+    public function label(): string
+    {
+        return match ($this) {
+            self::OneHour => '1 jam',
+            self::TwentyFourHours => '24 jam',
+            self::SevenDays => '7 hari',
+        };
+    }
 }
