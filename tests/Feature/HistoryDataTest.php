@@ -88,4 +88,53 @@ class HistoryDataTest extends TestCase
             ->assertOk()
             ->assertViewHas('device', fn($d) => $d->is($mine));
     }
+
+    public function test_page_lists_only_own_devices(): void
+    {
+        $user = User::factory()->create();
+        Device::factory()->create(['user_id' => $user->id, 'name' => 'Mobil A']);
+        Device::factory()->create(['user_id' => $user->id, 'name' => 'Mobil B']);
+        Device::factory()->create(['name' => 'Rahasia']); // milik user lain
+
+        $this->actingAs($user)
+            ->get(route('history', ['range' => '7d']))
+            ->assertOk()
+            ->assertViewHas('range', \App\Enums\HistoryRange::SevenDays)
+            ->assertSee('Mobil A')
+            ->assertSee('Mobil B')
+            ->assertDontSee('Rahasia')
+            ->assertSee('data-history-url', false);
+    }
+
+    public function test_page_shows_empty_state_without_devices(): void
+    {
+        $this->actingAs(User::factory()->create())
+            ->get(route('history'))
+            ->assertOk()
+            ->assertSee('Belum ada perangkat terdaftar')
+            ->assertDontSee('data-history-url', false);
+    }
+
+    public function test_page_shows_latest_reading_and_thresholds(): void
+    {
+        $user = User::factory()->create();
+        $device = Device::factory()->create([
+            'user_id' => $user->id,
+            'warning_ppm' => 18,
+            'danger_ppm' => 35,
+        ]);
+        SensorReading::create([
+            'device_id' => $device->id,
+            'co_ppm' => 128,
+            'status_level' => 'bahaya',
+            'sensor_status' => 'ok',
+            'recorded_at' => now(),
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('history', ['device' => $device->id]))
+            ->assertOk()
+            ->assertSee('128 ppm')
+            ->assertSee('Waspada 18 ppm');
+    }
 }

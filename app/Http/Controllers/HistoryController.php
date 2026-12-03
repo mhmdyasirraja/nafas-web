@@ -8,6 +8,7 @@ use App\Services\ReadingAggregator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use Carbon\CarbonImmutable;
 
 class HistoryController extends Controller
 {
@@ -15,11 +16,16 @@ class HistoryController extends Controller
     {
         $devices = $request->user()->devices()->orderBy('name')->get();
 
-        // Halaman ramah: ?device tidak valid / milik orang lain -> jatuh ke perangkat pertama.
         $device = $devices->firstWhere('id', (int) $request->query('device')) ?? $devices->first();
         $range = HistoryRange::tryFrom((string) $request->query('range')) ?? HistoryRange::TwentyFourHours;
 
-        return view('pages.history', compact('devices', 'device', 'range'));
+        $device?->loadMissing('latestReading');
+
+        // Immutable: subSeconds() pada Carbon biasa akan mengubah $to juga.
+        $to = CarbonImmutable::now('Asia/Jakarta');
+        $from = $to->subSeconds($range->windowSeconds());
+
+        return view('pages.history', compact('devices', 'device', 'range', 'from', 'to'));
     }
 
     public function data(HistoryDataRequest $request, ReadingAggregator $aggregator): JsonResponse
