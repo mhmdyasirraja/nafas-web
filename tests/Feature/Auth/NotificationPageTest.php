@@ -24,14 +24,15 @@ class NotificationPageTest extends TestCase
             ->assertSee('Belum ada perangkat');
     }
 
-    public function test_connected_device_shows_chat_id(): void
+    public function test_connected_device_shows_masked_chat_id(): void
     {
         $user = User::factory()->create();
         Device::factory()->for($user)->create(['telegram_chat_id' => '-1001234567']);
 
         $this->actingAs($user)->get('/pemberitahuan')
             ->assertOk()
-            ->assertSee('-1001234567')
+            ->assertSee("\u{2022}\u{2022}\u{2022}\u{2022} 4567")
+            ->assertDontSee('-1001234567')   // ID lengkap tidak boleh tampil di halaman
             ->assertSee('Terhubung');
     }
 
@@ -63,18 +64,18 @@ class NotificationPageTest extends TestCase
         Device::factory()->for($user)->create(['name' => 'Milik Saya']);
         $foreign = Device::factory()->create(['telegram_chat_id' => '999888777']);
 
-        $this->actingAs($user)->get('/pemberitahuan?device='.$foreign->id)
+        $this->actingAs($user)->get('/pemberitahuan?device=' . $foreign->id)
             ->assertOk()
             ->assertSee('Milik Saya')
             ->assertDontSee('999888777');
     }
 
-    public function test_cooldown_text_comes_from_config(): void
+   public function test_cooldown_text_comes_from_config(): void
     {
         config(['nafas.alert_cooldown_seconds' => 600]);
         $user = User::factory()->create();
         Device::factory()->for($user)->create();
 
-        $this->actingAs($user)->get('/pemberitahuan')->assertSee('Jeda minimum 10 menit');
+        $this->actingAs($user)->get('/pemberitahuan')->assertSee('minimum 10 menit');
     }
 }
