@@ -3,6 +3,7 @@
 use App\Http\Controllers\DeviceController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\HistoryController;
+use App\Http\Controllers\NotificationSettingsController;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/dashboard');
@@ -23,6 +24,7 @@ Route::middleware('auth')->group(function () {
         ->parameters(['perangkat' => 'device'])
         ->names('devices')
         ->only(['index', 'store', 'update', 'destroy']);
+    Route::get('/pemberitahuan', [NotificationSettingsController::class, 'index'])->name('notifications');
 });
 
 require __DIR__ . '/auth.php';
