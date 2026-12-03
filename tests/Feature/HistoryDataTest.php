@@ -36,6 +36,7 @@ class HistoryDataTest extends TestCase
             ->assertOk()
             ->assertJsonPath('range', '1h')
             ->assertJsonPath('bucket_seconds', 60)
+            ->assertJsonStructure(['device_id', 'range', 'bucket_seconds', 'from', 'to', 'points'])
             ->assertJsonCount(1, 'points')
             ->assertJsonPath('points.0.ppm', 33.3)
             ->assertJsonPath('points.0.level', 'waspada');

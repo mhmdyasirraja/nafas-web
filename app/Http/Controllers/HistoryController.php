@@ -30,17 +30,19 @@ class HistoryController extends Controller
 
     public function data(HistoryDataRequest $request, ReadingAggregator $aggregator): JsonResponse
     {
-        // Query dimulai dari relasi user: perangkat orang lain = 404, bukan 403,
-        // supaya keberadaan ID perangkat milik orang lain tidak bocor.
         $device = $request->user()->devices()->findOrFail($request->validated('device'));
-
         $range = HistoryRange::from($request->validated('range') ?? HistoryRange::TwentyFourHours->value);
+
+        // Satu "sekarang" untuk query dan batas sumbu grafik.
+        $now = CarbonImmutable::now();
 
         return response()->json([
             'device_id' => $device->id,
             'range' => $range->value,
             'bucket_seconds' => $range->bucketSeconds(),
-            'points' => $aggregator->aggregate($device, $range),
+            'from' => $now->subSeconds($range->windowSeconds())->toIso8601String(),
+            'to' => $now->toIso8601String(),
+            'points' => $aggregator->aggregate($device, $range, $now),
         ]);
     }
 }
