@@ -72,9 +72,10 @@
             </div>
         </div>
 
-        <section class="rounded-lg border border-gray-200 bg-white p-4"
+                <section class="rounded-lg border border-gray-200 bg-white p-4"
             data-history-url="{{ route('history.data', ['device' => $device->id, 'range' => $range->value]) }}"
-            data-warning-ppm="{{ $device->warning_ppm }}" data-danger-ppm="{{ $device->danger_ppm }}">
+            data-warning-ppm="{{ $device->warning_ppm }}" data-danger-ppm="{{ $device->danger_ppm }}"
+            data-interval-seconds="{{ $device->send_interval_seconds }}">
             <h2 class="text-sm font-medium text-gray-900">Grafik riwayat CO</h2>
 
             <nav aria-label="Rentang waktu" class="mt-3 flex gap-1">
@@ -87,9 +88,20 @@
                 @endforeach
             </nav>
 
-            <div class="mt-4 flex h-72 items-center justify-center rounded-lg bg-gray-50 text-sm text-gray-500">
-                Grafik segera hadir.
+            <div class="relative mt-4 h-72">
+                <canvas class="hidden" role="img" aria-label="Grafik kadar CO terhadap waktu"></canvas>
+                <p data-chart-message aria-live="polite"
+                    class="absolute inset-0 flex items-center justify-center text-sm text-gray-500">
+                    Memuat grafik…
+                </p>
             </div>
+
+            <div class="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 pt-3 text-sm"
+                aria-live="polite">
+                <p class="text-gray-500">Dipilih: <span data-selected-time>-</span></p>
+                <p class="font-medium" data-selected-value>-</p>
+            </div>
+            <p class="mt-2 text-xs text-gray-500" data-chart-note>Klik atau ketuk grafik untuk memilih titik.</p>
         </section>
 
         <div class="mt-6 grid gap-4 lg:grid-cols-2">
