@@ -129,7 +129,7 @@
 
             <section class="rounded-lg border border-gray-200 bg-white p-4">
                 <h2 class="text-sm font-medium text-gray-900">Peristiwa pada periode ini</h2>
-                <p class="mt-3 text-sm text-gray-500">Segera hadir</p>
+                <p class="mt-3 text-sm text-gray-500">Segera hadir....</p>
             </section>
         </div>
     @endif
