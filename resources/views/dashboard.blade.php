@@ -11,6 +11,31 @@
             </a>
         </div>
     @else
-        <p class="text-gray-600">Dashboard {{ $device->name }} segera hadir.</p>
+                <div class="mx-auto max-w-6xl space-y-6">
+            <div class="flex flex-wrap items-start justify-between gap-4">
+                <div>
+                    <h1 class="text-2xl font-semibold tracking-tight text-gray-900">Ringkasan pemantauan</h1>
+                    <p class="mt-1 text-sm text-gray-500">Satu mobil, satu pandangan untuk udara kabin yang lebih terpantau.</p>
+                </div>
+
+                {{-- Form GET + auto-submit; <noscript> sebagai cadangan (T28) --}}
+                <form method="GET" action="{{ route('dashboard') }}" class="flex items-center gap-2">
+                    <label for="device" class="sr-only">Pilih perangkat</label>
+                    <select id="device" name="device" x-on:change="$el.form.submit()"
+                            class="rounded-lg border-gray-200 bg-white text-sm text-gray-700 shadow-sm focus:border-sidebar focus:ring-sidebar">
+                        @foreach ($devices as $item)
+                            <option value="{{ $item->id }}" @selected($item->id === $device->id)>
+                                {{ $item->name }}@if ($item->location) · {{ $item->location }}@endif
+                            </option>
+                        @endforeach
+                    </select>
+                    <noscript>
+                        <button type="submit" class="rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm">Tampilkan</button>
+                    </noscript>
+                </form>
+            </div>
+
+            {{-- Kartu-kartu dashboard dipasang di tahap 5.3 dan seterusnya --}}
+        </div>
     @endif
 </x-app-layout>

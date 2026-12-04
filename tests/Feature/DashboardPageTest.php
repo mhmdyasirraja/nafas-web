@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Models\Device;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -21,5 +22,39 @@ class DashboardPageTest extends TestCase
             ->get('/dashboard')
             ->assertOk()
             ->assertSee('Belum ada perangkat');
+    }
+
+        public function test_selector_lists_only_own_devices(): void
+    {
+        $user = User::factory()->create();
+        Device::factory()->for($user)->create(['name' => 'Milik Saya']);
+        Device::factory()->create(['name' => 'Milik Orang']);
+
+        $this->actingAs($user)->get('/dashboard')
+            ->assertOk()
+            ->assertSee('Milik Saya')
+            ->assertDontSee('Milik Orang');
+    }
+
+    public function test_device_query_selects_that_device(): void
+    {
+        $user = User::factory()->create();
+        Device::factory()->for($user)->create(['name' => 'Alfa']);
+        $beta = Device::factory()->for($user)->create(['name' => 'Beta']);
+
+        $this->actingAs($user)->get('/dashboard?device='.$beta->id)
+            ->assertViewHas('device', fn ($d) => $d->id === $beta->id);
+    }
+
+    public function test_foreign_device_query_falls_back_to_own_device(): void
+    {
+        $user = User::factory()->create();
+        $own = Device::factory()->for($user)->create(['name' => 'Milik Saya']);
+        $foreign = Device::factory()->create(['name' => 'Milik Orang']);
+
+        $this->actingAs($user)->get('/dashboard?device='.$foreign->id)
+            ->assertOk()
+            ->assertViewHas('device', fn ($d) => $d->id === $own->id)
+            ->assertDontSee('Milik Orang');
     }
 }
