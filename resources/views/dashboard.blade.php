@@ -6,7 +6,7 @@
                 Daftarkan perangkat nafas. pertama Anda untuk mulai memantau kadar CO.
             </p>
             <a href="{{ route('devices.index') }}"
-               class="mt-6 inline-flex rounded-lg bg-sidebar px-4 py-2 text-sm font-medium text-white hover:opacity-90">
+                class="mt-6 inline-flex rounded-lg bg-sidebar px-4 py-2 text-sm font-medium text-white hover:opacity-90">
                 Tambah perangkat
             </a>
         </div>
@@ -15,25 +15,27 @@
             <div class="flex flex-wrap items-start justify-between gap-4">
                 <div>
                     <h1 class="text-2xl font-semibold tracking-tight text-gray-900">Ringkasan pemantauan</h1>
-                    <p class="mt-1 text-sm text-gray-500">Satu mobil, satu pandangan untuk udara kabin yang lebih terpantau.</p>
+                    <p class="mt-1 text-sm text-gray-500">Satu mobil, satu pandangan untuk udara kabin yang lebih terpantau.
+                    </p>
                 </div>
 
                 {{-- Form GET + auto-submit; <noscript> sebagai cadangan (T28). Rentang grafik ikut terbawa. --}}
-                <form method="GET" action="{{ route('dashboard') }}" class="flex items-center gap-2">
-                    <input type="hidden" name="range" value="{{ $range->value }}">
-                    <label for="device" class="sr-only">Pilih perangkat</label>
-                    <select id="device" name="device" x-on:change="$el.form.submit()"
+                    <form method="GET" action="{{ route('dashboard') }}" class="flex items-center gap-2">
+                        <input type="hidden" name="range" value="{{ $range->value }}">
+                        <label for="device" class="sr-only">Pilih perangkat</label>
+                        <select id="device" name="device" x-on:change="$el.form.submit()"
                             class="rounded-lg border-gray-200 bg-white text-sm text-gray-700 shadow-sm focus:border-sidebar focus:ring-sidebar">
-                        @foreach ($devices as $item)
-                            <option value="{{ $item->id }}" @selected($item->id === $device->id)>
-                                {{ $item->name }}@if ($item->location) · {{ $item->location }}@endif
-                            </option>
-                        @endforeach
-                    </select>
-                    <noscript>
-                        <button type="submit" class="rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm">Tampilkan</button>
-                    </noscript>
-                </form>
+                            @foreach ($devices as $item)
+                                <option value="{{ $item->id }}" @selected($item->id === $device->id)>
+                                    {{ $item->name }}@if ($item->location) · {{ $item->location }}@endif
+                                </option>
+                            @endforeach
+                        </select>
+                        <noscript>
+                            <button type="submit"
+                                class="rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm">Tampilkan</button>
+                        </noscript>
+                    </form>
             </div>
 
             <x-status-banner :status="$status" />
@@ -41,19 +43,22 @@
             {{-- Baris 1: gauge + status perangkat. Baris 2: riwayat + aktivitas. --}}
             <div class="grid gap-6 lg:grid-cols-3">
                 <section class="rounded-2xl border border-gray-200 bg-white p-6 lg:col-span-2"
-                         aria-labelledby="co-now-title">
+                    aria-labelledby="co-now-title">
                     <div class="flex flex-wrap items-center justify-between gap-3">
                         <h2 id="co-now-title" class="text-sm font-medium text-gray-900">Karbon monoksida saat ini</h2>
                         @if ($device->isOnline())
-                            <span class="rounded-full bg-status-aman/10 px-2.5 py-1 text-xs font-medium text-status-aman">Langsung dari perangkat</span>
+                            <span
+                                class="rounded-full bg-status-aman/10 px-2.5 py-1 text-xs font-medium text-status-aman">Langsung
+                                dari perangkat</span>
                         @else
-                            <span class="rounded-full bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-600">Pembacaan terakhir · perangkat offline</span>
+                            <span class="rounded-full bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-600">Pembacaan
+                                terakhir · perangkat offline</span>
                         @endif
                     </div>
 
                     <div class="mt-6 flex flex-col items-center gap-8 sm:flex-row">
                         <x-co-gauge :ppm="$reading?->co_ppm" :fraction="$gaugeFraction"
-                                    :ring-class="$status->tone()['ring']" :label="$status->label" />
+                            :ring-class="$status->tone()['ring']" :label="$status->label" />
 
                         <div class="text-center sm:text-left">
                             <h3 class="text-lg font-medium text-gray-900">{{ $status->headline }}</h3>
@@ -66,15 +71,16 @@
 
                     <div class="mt-6 border-t border-gray-100 pt-4 text-xs text-gray-500">
                         Terakhir
-                        {{ $reading ? $reading->recorded_at->timezone('Asia/Jakarta')->format('H:i:s').' WIB' : '—' }}
+                        {{ $reading ? $reading->recorded_at->timezone('Asia/Jakarta')->format('H:i:s') . ' WIB' : '—' }}
                     </div>
                 </section>
 
                 <x-device-status-card :device="$device" :status="$status" :online="$device->isOnline()" />
 
-                {{-- Riwayat CO comming soon --}}
+                <x-mini-history-chart :device="$device" :range="$range" class="lg:col-span-2" />
 
-                <x-activity-feed :events="$events" :telegram-connected="$telegramConnected" :cooldown-minutes="$cooldownMinutes" />
+                <x-activity-feed :events="$events" :telegram-connected="$telegramConnected"
+                    :cooldown-minutes="$cooldownMinutes" />
             </div>
         </div>
     @endif

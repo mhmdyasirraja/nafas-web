@@ -270,4 +270,37 @@ class DashboardPageTest extends TestCase
             ->assertOk()
             ->assertViewHas('range', HistoryRange::OneHour);
     }
+
+        public function test_chart_section_points_to_history_data_with_device_thresholds(): void
+    {
+        $user = User::factory()->create();
+        $device = Device::factory()->for($user)->create(['warning_ppm' => 20, 'danger_ppm' => 40]);
+
+        $this->actingAs($user)->get('/dashboard?range=24h')
+            ->assertSee(e(route('history.data', ['device' => $device->id, 'range' => '24h'])), false)
+            ->assertSee('data-warning-ppm="20"', false)
+            ->assertSee('data-danger-ppm="40"', false);
+    }
+
+    public function test_range_tabs_and_history_link_keep_the_selected_device(): void
+    {
+        $user = User::factory()->create();
+        $device = Device::factory()->for($user)->create();
+
+        $this->actingAs($user)->get('/dashboard')
+            ->assertSee(e(route('dashboard', ['device' => $device->id, 'range' => '7d'])), false)
+            ->assertSee(e(route('history', ['device' => $device->id, 'range' => '1h'])), false);
+    }
+
+    public function test_device_selector_keeps_the_range(): void
+    {
+        $this->actingAs($this->userWithReading('aman', 12))->get('/dashboard?range=7d')
+            ->assertSee('<input type="hidden" name="range" value="7d">', false);
+    }
+
+    public function test_chart_is_absent_without_devices(): void
+    {
+        $this->actingAs(User::factory()->create())->get('/dashboard')
+            ->assertDontSee('data-history-url', false);
+    }
 }
