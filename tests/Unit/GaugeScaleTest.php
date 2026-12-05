@@ -28,4 +28,6 @@ class GaugeScaleTest extends TestCase
     {
         $this->assertSame(0.0, GaugeScale::fraction(20, 0));
     }
+
+    
 }

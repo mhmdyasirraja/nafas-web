@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Support\DashboardStatus;
+use App\Support\GaugeScale;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -13,14 +14,14 @@ class DashboardController extends Controller
 
         $devices = $request->user()->devices()->orderBy('name')->get();
 
-
+       
         $device = $devices->firstWhere('id', (int) $request->query('device')) ?? $devices->first();
-
         $device?->loadMissing('latestReading');
 
-        $status = DashboardStatus::for($device?->latestReading?->status_level);
+        $reading = $device?->latestReading;
+        $status = DashboardStatus::for($reading?->status_level);
+        $gaugeFraction = $device ? GaugeScale::fraction($reading?->co_ppm, $device->danger_ppm) : 0.0;
 
-        return view('dashboard', compact('devices', 'device', 'status'));
-
+        return view('dashboard', compact('devices', 'device', 'status', 'reading', 'gaugeFraction'));
     }
 }
