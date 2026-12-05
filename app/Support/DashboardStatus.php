@@ -71,4 +71,35 @@ final readonly class DashboardStatus
     {
         return $this->level === AlertLevel::Bahaya ? 'Berbunyi' : 'Tidak berbunyi';
     }
+
+        /**
+     * Kelas Tailwind per bagian kartu.
+     *
+     * @return array{banner: string, text: string, ring: string}
+     */
+    public function tone(): array
+    {
+        return match ($this->level) {
+            AlertLevel::Aman => [
+                'banner' => 'border-status-aman/20 bg-status-aman/10 text-status-aman',
+                'text' => 'text-status-aman',
+                'ring' => 'stroke-status-aman',
+            ],
+            AlertLevel::Waspada => [
+                'banner' => 'border-status-waspada/20 bg-status-waspada/10 text-status-waspada',
+                'text' => 'text-status-waspada',
+                'ring' => 'stroke-status-waspada',
+            ],
+            AlertLevel::Bahaya => [
+                'banner' => 'border-status-bahaya/20 bg-status-bahaya/10 text-status-bahaya',
+                'text' => 'text-status-bahaya',
+                'ring' => 'stroke-status-bahaya',
+            ],
+            null => [
+                'banner' => 'border-gray-200 bg-gray-100 text-gray-600',
+                'text' => 'text-gray-500',
+                'ring' => 'stroke-gray-300',
+            ],
+        };
+    }
 }

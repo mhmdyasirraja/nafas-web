@@ -40,4 +40,12 @@ class DashboardStatusTest extends TestCase
         $this->assertSame('Tidak berbunyi', DashboardStatus::for(AlertLevel::Waspada)->buzzerLabel());
         $this->assertSame('Berbunyi', DashboardStatus::for(AlertLevel::Bahaya)->buzzerLabel());
     }
+
+    public function test_tone_classes_are_distinct_and_use_status_tokens(): void
+    {
+        $this->assertStringContainsString('status-aman', DashboardStatus::for(AlertLevel::Aman)->tone()['banner']);
+        $this->assertStringContainsString('status-waspada', DashboardStatus::for(AlertLevel::Waspada)->tone()['ring']);
+        $this->assertStringContainsString('status-bahaya', DashboardStatus::for(AlertLevel::Bahaya)->tone()['text']);
+        $this->assertStringNotContainsString('status-', DashboardStatus::for(null)->tone()['banner']);
+    }
 }
