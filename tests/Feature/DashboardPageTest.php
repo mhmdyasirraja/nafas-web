@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\User;
 use App\Models\Device;
 use App\Enums\AlertLevel;
+use App\Enums\HistoryRange;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -249,5 +250,24 @@ class DashboardPageTest extends TestCase
         Device::factory()->for($user)->create();
 
         $this->actingAs($user)->get('/dashboard')->assertSee('minimum 10 menit');
+    }
+
+     public function test_range_defaults_to_one_hour(): void
+    {
+        $this->actingAs($this->userWithReading('aman', 12))->get('/dashboard')
+            ->assertViewHas('range', HistoryRange::OneHour);
+    }
+
+    public function test_valid_range_query_is_used(): void
+    {
+        $this->actingAs($this->userWithReading('aman', 12))->get('/dashboard?range=7d')
+            ->assertViewHas('range', HistoryRange::SevenDays);
+    }
+
+    public function test_invalid_range_falls_back_to_one_hour(): void
+    {
+        $this->actingAs($this->userWithReading('aman', 12))->get('/dashboard?range=abc')
+            ->assertOk()
+            ->assertViewHas('range', HistoryRange::OneHour);
     }
 }
