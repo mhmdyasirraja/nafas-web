@@ -25,7 +25,7 @@ class DashboardPageTest extends TestCase
             ->assertSee('Belum ada perangkat');
     }
 
-        public function test_selector_lists_only_own_devices(): void
+    public function test_selector_lists_only_own_devices(): void
     {
         $user = User::factory()->create();
         Device::factory()->for($user)->create(['name' => 'Milik Saya']);
@@ -43,8 +43,8 @@ class DashboardPageTest extends TestCase
         Device::factory()->for($user)->create(['name' => 'Alfa']);
         $beta = Device::factory()->for($user)->create(['name' => 'Beta']);
 
-        $this->actingAs($user)->get('/dashboard?device='.$beta->id)
-            ->assertViewHas('device', fn ($d) => $d->id === $beta->id);
+        $this->actingAs($user)->get('/dashboard?device=' . $beta->id)
+            ->assertViewHas('device', fn($d) => $d->id === $beta->id);
     }
 
     public function test_foreign_device_query_falls_back_to_own_device(): void
@@ -53,23 +53,25 @@ class DashboardPageTest extends TestCase
         $own = Device::factory()->for($user)->create(['name' => 'Milik Saya']);
         $foreign = Device::factory()->create(['name' => 'Milik Orang']);
 
-        $this->actingAs($user)->get('/dashboard?device='.$foreign->id)
+        $this->actingAs($user)->get('/dashboard?device=' . $foreign->id)
             ->assertOk()
-            ->assertViewHas('device', fn ($d) => $d->id === $own->id)
+            ->assertViewHas('device', fn($d) => $d->id === $own->id)
             ->assertDontSee('Milik Orang');
     }
 
-        public function test_status_comes_from_latest_reading(): void
+    public function test_status_comes_from_latest_reading(): void
     {
         $user = User::factory()->create();
         $device = Device::factory()->for($user)->create();
         $device->readings()->create([
-            'co_ppm' => 50, 'status_level' => 'bahaya',
-            'sensor_status' => 'ok', 'recorded_at' => now(),
+            'co_ppm' => 50,
+            'status_level' => 'bahaya',
+            'sensor_status' => 'ok',
+            'recorded_at' => now(),
         ]);
 
         $this->actingAs($user)->get('/dashboard')
-            ->assertViewHas('status', fn ($s) => $s->level === AlertLevel::Bahaya);
+            ->assertViewHas('status', fn($s) => $s->level === AlertLevel::Bahaya);
     }
 
     public function test_device_without_reading_is_not_shown_as_safe(): void
@@ -78,6 +80,41 @@ class DashboardPageTest extends TestCase
         Device::factory()->for($user)->create();
 
         $this->actingAs($user)->get('/dashboard')
-            ->assertViewHas('status', fn ($s) => $s->level === null);
+            ->assertViewHas('status', fn($s) => $s->level === null);
+    }
+
+    private function userWithReading(string $level, float $ppm, array $device = []): User
+    {
+        $user = User::factory()->create();
+        $dev = Device::factory()->for($user)->create($device);
+        $dev->readings()->create([
+            'co_ppm' => $ppm,
+            'status_level' => $level,
+            'sensor_status' => 'ok',
+            'recorded_at' => now(),
+        ]);
+
+        return $user;
+    }
+
+    public function test_banner_for_aman(): void
+    {
+        $this->actingAs($this->userWithReading('aman', 12))->get('/dashboard')
+            ->assertSee('Pemantauan aktif, kondisi terpantau aman')
+            ->assertSee('role="status"', false);
+    }
+
+    public function test_banner_for_waspada(): void
+    {
+        $this->actingAs($this->userWithReading('waspada', 25))->get('/dashboard')
+            ->assertSee('Waspada — kadar CO meningkat')
+            ->assertSee('role="status"', false);
+    }
+
+    public function test_banner_for_bahaya_is_an_alert(): void
+    {
+        $this->actingAs($this->userWithReading('bahaya', 50))->get('/dashboard')
+            ->assertSee('Bahaya — segera menuju udara segar')
+            ->assertSee('role="alert"', false);
     }
 }
