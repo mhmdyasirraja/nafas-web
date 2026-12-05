@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use App\Models\Device;
+use App\Enums\AlertLevel;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -56,5 +57,27 @@ class DashboardPageTest extends TestCase
             ->assertOk()
             ->assertViewHas('device', fn ($d) => $d->id === $own->id)
             ->assertDontSee('Milik Orang');
+    }
+
+        public function test_status_comes_from_latest_reading(): void
+    {
+        $user = User::factory()->create();
+        $device = Device::factory()->for($user)->create();
+        $device->readings()->create([
+            'co_ppm' => 50, 'status_level' => 'bahaya',
+            'sensor_status' => 'ok', 'recorded_at' => now(),
+        ]);
+
+        $this->actingAs($user)->get('/dashboard')
+            ->assertViewHas('status', fn ($s) => $s->level === AlertLevel::Bahaya);
+    }
+
+    public function test_device_without_reading_is_not_shown_as_safe(): void
+    {
+        $user = User::factory()->create();
+        Device::factory()->for($user)->create();
+
+        $this->actingAs($user)->get('/dashboard')
+            ->assertViewHas('status', fn ($s) => $s->level === null);
     }
 }

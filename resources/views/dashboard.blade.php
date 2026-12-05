@@ -35,7 +35,8 @@
                 </form>
             </div>
 
-            {{-- Kartu-kartu dashboard dipasang di tahap 5.3 dan seterusnya --}}
+                      {sementara}
+            <p class="text-sm text-gray-600">Status terakhir: <x-status-badge :level="$status->level" /></p>
         </div>
     @endif
 </x-app-layout>
