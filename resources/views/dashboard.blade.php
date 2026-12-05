@@ -38,38 +38,48 @@
             </div>
 
             <x-status-banner :status="$status" />
-                        <div class="grid gap-6 lg:grid-cols-3">
+            <div class="grid gap-6 lg:grid-cols-3">
                 <section class="rounded-2xl border border-gray-200 bg-white p-6 lg:col-span-2"
-                         aria-labelledby="co-now-title">
+                    aria-labelledby="co-now-title">
                     <div class="flex flex-wrap items-center justify-between gap-3">
                         <h2 id="co-now-title" class="text-sm font-medium text-gray-900">Karbon monoksida saat ini</h2>
                         @if ($device->isOnline())
-                            <span class="rounded-full bg-status-aman/10 px-2.5 py-1 text-xs font-medium text-status-aman">Langsung dari perangkat</span>
+                            <span
+                                class="rounded-full bg-status-aman/10 px-2.5 py-1 text-xs font-medium text-status-aman">Langsung
+                                dari perangkat</span>
                         @else
-                            <span class="rounded-full bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-600">Pembacaan terakhir · perangkat offline</span>
+                            <span class="rounded-full bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-600">Pembacaan
+                                terakhir · perangkat offline</span>
                         @endif
                     </div>
 
                     <div class="mt-6 flex flex-col items-center gap-8 sm:flex-row">
                         <x-co-gauge :ppm="$reading?->co_ppm" :fraction="$gaugeFraction"
-                                    :ring-class="$status->tone()['ring']" :label="$status->label" />
+                            :ring-class="$status->tone()['ring']" :label="$status->label" />
 
                         <div class="text-center sm:text-left">
                             <h3 class="text-lg font-medium text-gray-900">{{ $status->headline }}</h3>
                             <p class="mt-2 text-sm text-gray-600">{{ $status->description }}</p>
-                            <p class="mt-4 text-sm text-gray-500">Buzzer: {{ $status->buzzerLabel() }}</p>
+                            @if ($device->isOnline())
+                                <p class="mt-4 text-sm text-gray-500">Buzzer: {{ $status->buzzerLabel() }}</p>
+                            @endif
                         </div>
                     </div>
 
                     <div class="mt-6 border-t border-gray-100 pt-4 text-xs text-gray-500">
                         Terakhir
-                        {{ $reading ? $reading->recorded_at->timezone('Asia/Jakarta')->format('H:i:s').' WIB' : '—' }}
+                        {{ $reading ? $reading->recorded_at->timezone('Asia/Jakarta')->format('H:i:s') . ' WIB' : '—' }}
                     </div>
                 </section>
 
-                {{-- Kolom kanan (Status perangkat, Aktivitas terbaru) dipasang di 5.5 dan 5.6 --}}
+                <div class="space-y-6">
+                    <x-device-status-card :device="$device" :status="$status" :online="$device->isOnline()" />
+
+                    {{-- --}}
+                </div>
             </div>
-            <p class="text-sm text-gray-600">Status terakhir: <x-status-badge :level="$status->level" /></p>
+        </div>
+        <p class="text-sm text-gray-600">Status terakhir: <x-status-badge :level="$status->level" /></p>
         </div>
     @endif
 </x-app-layout>

@@ -117,4 +117,40 @@ class DashboardPageTest extends TestCase
             ->assertSee('Bahaya — segera menuju udara segar')
             ->assertSee('role="alert"', false);
     }
+
+    public function test_online_device_card_shows_connected_and_derived_labels(): void
+    {
+        $user = $this->userWithReading('bahaya', 50, ['last_seen_at' => now(), 'sensor_status' => 'ok']);
+
+        $this->actingAs($user)->get('/dashboard')
+            ->assertSee('Status perangkat')
+            ->assertSee('Terhubung')
+            ->assertSee('Normal')
+            ->assertSee('Berbunyi')
+            ->assertSee('Merah · menyala');
+    }
+
+    public function test_offline_device_does_not_claim_buzzer_or_led_state(): void
+    {
+        $user = $this->userWithReading('bahaya', 50, ['last_seen_at' => now()->subHour()]);
+
+        $this->actingAs($user)->get('/dashboard')
+            ->assertSee('Terputus')
+            ->assertSee('Tidak diketahui')
+            ->assertDontSee('Berbunyi')
+            ->assertDontSee('Merah · menyala');
+    }
+
+    public function test_sensor_error_is_shown_on_card(): void
+    {
+        $user = $this->userWithReading('aman', 12, ['last_seen_at' => now(), 'sensor_status' => 'error']);
+
+        $this->actingAs($user)->get('/dashboard')->assertSee('Bermasalah');
+    }
+
+    public function test_test_alarm_feature_stays_cancelled(): void
+    {
+        $this->actingAs($this->userWithReading('aman', 12))->get('/dashboard')
+            ->assertDontSee('Tes Alarm');
+    }
 }
