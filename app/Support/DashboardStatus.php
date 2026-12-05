@@ -56,4 +56,19 @@ final readonly class DashboardStatus
             ),
         };
     }
+
+     public function ledLabel(): string
+    {
+        return match ($this->level) {
+            AlertLevel::Aman => 'Hijau · menyala',
+            AlertLevel::Waspada => 'Kuning · menyala',
+            AlertLevel::Bahaya => 'Merah · menyala',
+            null => 'Tidak diketahui',
+        };
+    }
+
+    public function buzzerLabel(): string
+    {
+        return $this->level === AlertLevel::Bahaya ? 'Berbunyi' : 'Tidak berbunyi';
+    }
 }

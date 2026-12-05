@@ -30,4 +30,14 @@ class DashboardStatusTest extends TestCase
         $this->assertSame('Belum ada data', $status->label);
         $this->assertNotSame('Aman', $status->label);
     }
+
+    public function test_led_and_buzzer_follow_level(): void
+    {
+        $this->assertSame('Hijau · menyala', DashboardStatus::for(AlertLevel::Aman)->ledLabel());
+        $this->assertSame('Kuning · menyala', DashboardStatus::for(AlertLevel::Waspada)->ledLabel());
+        $this->assertSame('Merah · menyala', DashboardStatus::for(AlertLevel::Bahaya)->ledLabel());
+
+        $this->assertSame('Tidak berbunyi', DashboardStatus::for(AlertLevel::Waspada)->buzzerLabel());
+        $this->assertSame('Berbunyi', DashboardStatus::for(AlertLevel::Bahaya)->buzzerLabel());
+    }
 }
