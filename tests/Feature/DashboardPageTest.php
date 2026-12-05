@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\User;
 use App\Models\Device;
 use App\Enums\AlertLevel;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -152,5 +153,72 @@ class DashboardPageTest extends TestCase
     {
         $this->actingAs($this->userWithReading('aman', 12))->get('/dashboard')
             ->assertDontSee('Tes Alarm');
+    }
+
+    public function test_activity_lists_five_newest_events_only(): void
+    {
+        $user = User::factory()->create();
+        $device = Device::factory()->for($user)->create();
+        foreach (range(0, 5) as $i) {
+            $device->events()->create([
+                'type' => 'status_changed', 'message' => "Kejadian {$i}",
+                'occurred_at' => now()->subMinutes($i),
+            ]);
+        }
+
+        $this->actingAs($user)->get('/dashboard')
+            ->assertSee('Kejadian 0')
+            ->assertSee('Kejadian 4')
+            ->assertDontSee('Kejadian 5');
+    }
+
+    public function test_activity_never_shows_other_devices_events(): void
+    {
+        $user = User::factory()->create();
+        Device::factory()->for($user)->create();
+        $foreign = Device::factory()->create();
+        $foreign->events()->create(['type' => 'connected', 'message' => 'Pesan Orang', 'occurred_at' => now()]);
+
+        $this->actingAs($user)->get('/dashboard')->assertDontSee('Pesan Orang');
+    }
+
+    public function test_activity_empty_state(): void
+    {
+        $user = User::factory()->create();
+        Device::factory()->for($user)->create();
+
+        $this->actingAs($user)->get('/dashboard')->assertSee('Belum ada aktivitas');
+    }
+
+    public function test_activity_shows_ppm_and_wib_time_labels(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-12-05 05:00:00', 'UTC'));
+
+        $user = User::factory()->create();
+        $device = Device::factory()->for($user)->create();
+        $device->events()->create([
+            'type' => 'status_changed', 'level' => 'bahaya', 'co_ppm' => 128,
+            'message' => 'Bahaya · Alarm diaktifkan',
+            'occurred_at' => CarbonImmutable::parse('2026-12-05 03:24:00', 'UTC'),
+        ]);
+        $device->events()->create([
+            'type' => 'connected', 'message' => 'Perangkat terhubung',
+            'occurred_at' => CarbonImmutable::parse('2026-12-04 03:00:00', 'UTC'),
+        ]);
+
+        $this->actingAs($user)->get('/dashboard')
+            ->assertSee('Bahaya · Alarm diaktifkan')
+            ->assertSee('128 ppm')
+            ->assertSee('10:24')
+            ->assertSee('Kemarin');
+    }
+
+    public function test_activity_does_not_claim_telegram_was_sent(): void
+    {
+        $user = User::factory()->create();
+        $device = Device::factory()->for($user)->create();
+        $device->events()->create(['type' => 'status_changed', 'level' => 'waspada', 'co_ppm' => 25, 'message' => 'Waspada · CO meningkat', 'occurred_at' => now()]);
+
+        $this->actingAs($user)->get('/dashboard')->assertDontSee('Telegram dipicu');
     }
 }

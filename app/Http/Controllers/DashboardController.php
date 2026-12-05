@@ -22,6 +22,9 @@ class DashboardController extends Controller
         $status = DashboardStatus::for($reading?->status_level);
         $gaugeFraction = $device ? GaugeScale::fraction($reading?->co_ppm, $device->danger_ppm) : 0.0;
 
-        return view('dashboard', compact('devices', 'device', 'status', 'reading', 'gaugeFraction'));
+
+        $events = $device?->events()->orderByDesc('occurred_at')->limit(5)->get() ?? collect();
+
+        return view('dashboard', compact('devices', 'device', 'status', 'reading', 'gaugeFraction',  'events'));
     }
 }
