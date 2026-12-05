@@ -14,7 +14,7 @@ class DashboardController extends Controller
 
         $devices = $request->user()->devices()->orderBy('name')->get();
 
-       
+
         $device = $devices->firstWhere('id', (int) $request->query('device')) ?? $devices->first();
         $device?->loadMissing('latestReading');
 
@@ -25,6 +25,18 @@ class DashboardController extends Controller
 
         $events = $device?->events()->orderByDesc('occurred_at')->limit(5)->get() ?? collect();
 
-        return view('dashboard', compact('devices', 'device', 'status', 'reading', 'gaugeFraction',  'events'));
+        $telegramConnected = $device !== null && filled($device->telegram_chat_id);
+        $cooldownMinutes = intdiv((int) config('nafas.alert_cooldown_seconds', 300), 60);
+        
+        return view('dashboard', compact(
+            'devices',
+            'device',
+            'status',
+            'reading',
+            'gaugeFraction',
+            'events',
+            'telegramConnected',
+            'cooldownMinutes',
+        ));
     }
 }

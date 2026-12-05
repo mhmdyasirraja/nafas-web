@@ -221,4 +221,33 @@ class DashboardPageTest extends TestCase
 
         $this->actingAs($user)->get('/dashboard')->assertDontSee('Telegram dipicu');
     }
+
+        public function test_telegram_connected_when_chat_id_is_set(): void
+    {
+        $user = User::factory()->create();
+        Device::factory()->for($user)->create(['telegram_chat_id' => '-1001234567']);
+
+        $this->actingAs($user)->get('/dashboard')
+            ->assertSee('Telegram: terhubung')
+            ->assertDontSee('-1001234567'); // ID lengkap tidak boleh tampil
+    }
+
+    public function test_telegram_not_connected_links_to_devices(): void
+    {
+        $user = User::factory()->create();
+        Device::factory()->for($user)->create(['telegram_chat_id' => null]);
+
+        $this->actingAs($user)->get('/dashboard')
+            ->assertSee('Telegram: belum terhubung')
+            ->assertSee('Atur di halaman Perangkat');
+    }
+
+    public function test_cooldown_text_comes_from_config(): void
+    {
+        config(['nafas.alert_cooldown_seconds' => 600]);
+        $user = User::factory()->create();
+        Device::factory()->for($user)->create();
+
+        $this->actingAs($user)->get('/dashboard')->assertSee('minimum 10 menit');
+    }
 }

@@ -21,23 +21,22 @@
                 </div>
 
                 {{-- Form GET + auto-submit; <noscript> sebagai cadangan (T28) --}}
-                <form method="GET" action="{{ route('dashboard') }}" class="flex items-center gap-2">
-                    <label for="device" class="sr-only">Pilih perangkat</label>
-                    <select id="device" name="device" x-on:change="$el.form.submit()"
-                        class="rounded-lg border-gray-200 bg-white text-sm text-gray-700 shadow-sm focus:border-sidebar focus:ring-sidebar">
-                        @foreach ($devices as $item)
-                            <option value="{{ $item->id }}" @selected($item->id === $device->id)>
-                                {{ $item->name }}@if ($item->location) · {{ $item->location }}@endif
-                            </option>
-                        @endforeach
-                    </select>
-                    <noscript>
-                        <button type="submit"
-                            class="rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm">
-                            Tampilkan
-                        </button>
-                    </noscript>
-                </form>
+                    <form method="GET" action="{{ route('dashboard') }}" class="flex items-center gap-2">
+                        <label for="device" class="sr-only">Pilih perangkat</label>
+                        <select id="device" name="device" x-on:change="$el.form.submit()"
+                            class="rounded-lg border-gray-200 bg-white text-sm text-gray-700 shadow-sm focus:border-sidebar focus:ring-sidebar">
+                            @foreach ($devices as $item)
+                                <option value="{{ $item->id }}" @selected($item->id === $device->id)>
+                                    {{ $item->name }}@if ($item->location) · {{ $item->location }}@endif
+                                </option>
+                            @endforeach
+                        </select>
+                        <noscript>
+                            <button type="submit" class="rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm">
+                                Tampilkan
+                            </button>
+                        </noscript>
+                    </form>
             </div>
 
             <x-status-banner :status="$status" />
@@ -48,8 +47,7 @@
                     <div class="flex flex-wrap items-center justify-between gap-3">
                         <h2 id="co-now-title" class="text-sm font-medium text-gray-900">Karbon monoksida saat ini</h2>
                         @if ($device->isOnline())
-                            <span
-                                class="rounded-full bg-status-aman/10 px-2.5 py-1 text-xs font-medium text-status-aman">
+                            <span class="rounded-full bg-status-aman/10 px-2.5 py-1 text-xs font-medium text-status-aman">
                                 Langsung dari perangkat
                             </span>
                         @else
@@ -81,7 +79,7 @@
                 <div class="space-y-6">
                     <x-device-status-card :device="$device" :status="$status" :online="$device->isOnline()" />
 
-                    <x-activity-feed :events="$events" />
+                    <x-activity-feed :events="$events" :telegram-connected="$telegramConnected"  :cooldown-minutes="$cooldownMinutes" />
                 </div>
             </div>
 

@@ -1,4 +1,4 @@
-@props(['events'])
+@props(['events', 'telegramConnected' => false, 'cooldownMinutes' => 5])
 @use('App\Enums\AlertLevel')
 @use('App\Support\ActivityTime')
 @use('App\Support\Ppm')
@@ -34,4 +34,14 @@
             @endforeach
         </ul>
     @endif
+
+    <div class="mt-5 border-t border-gray-100 pt-4 text-xs text-gray-500">
+        <p class="font-medium {{ $telegramConnected ? 'text-status-aman' : 'text-gray-600' }}">
+            Telegram: {{ $telegramConnected ? 'terhubung' : 'belum terhubung' }}
+        </p>
+        @unless ($telegramConnected)
+            <a href="{{ route('devices.index') }}" class="mt-1 inline-block text-sidebar underline">Atur di halaman Perangkat</a>
+        @endunless
+        <p class="mt-1">Jeda minimum {{ $cooldownMinutes }} menit untuk status yang sama. Perubahan ke Bahaya tetap memicu pesan.</p>
+    </div>
 </section>
