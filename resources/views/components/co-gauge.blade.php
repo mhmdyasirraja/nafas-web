@@ -7,20 +7,18 @@
     $arc = $circ * 0.75;
     $fill = $arc * $fraction;
 
-    // 12,0 -> 12 ; 12,5 -> 12,5 (koma desimal Indonesia)
-    $text = $ppm === null ? '—' : rtrim(rtrim(number_format($ppm, 1, ',', '.'), '0'), ',');
+    $text = \App\Support\Ppm::format($ppm);
 @endphp
 
 <div class="relative h-44 w-44 shrink-0" role="img"
-     aria-label="{{ $ppm === null ? 'Belum ada pembacaan CO' : "Karbon monoksida {$text} ppm, status {$label}" }}">
+    aria-label="{{ $ppm === null ? 'Belum ada pembacaan CO' : "Karbon monoksida {$text} ppm, status {$label}" }}">
     <svg viewBox="0 0 120 120" class="h-full w-full" aria-hidden="true">
-        <circle cx="60" cy="60" r="{{ $r }}" fill="none" stroke-width="9" stroke-linecap="round"
-                class="stroke-gray-200" transform="rotate(135 60 60)"
-                stroke-dasharray="{{ round($arc, 2) }} {{ round($circ, 2) }}"/>
+        <circle cx="60" cy="60" r="{{ $r }}" fill="none" stroke-width="9" stroke-linecap="round" class="stroke-gray-200"
+            transform="rotate(135 60 60)" stroke-dasharray="{{ round($arc, 2) }} {{ round($circ, 2) }}" />
         @if ($fill > 0)
             <circle cx="60" cy="60" r="{{ $r }}" fill="none" stroke-width="9" stroke-linecap="round"
-                    class="{{ $ringClass }}" transform="rotate(135 60 60)"
-                    stroke-dasharray="{{ round($fill, 2) }} {{ round($circ, 2) }}"/>
+                class="{{ $ringClass }}" transform="rotate(135 60 60)"
+                stroke-dasharray="{{ round($fill, 2) }} {{ round($circ, 2) }}" />
         @endif
     </svg>
 
