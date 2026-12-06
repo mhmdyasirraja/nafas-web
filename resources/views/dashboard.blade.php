@@ -38,12 +38,12 @@
                     </form>
             </div>
 
-            <x-status-banner :status="$status" />
+            <x-status-banner :status="$status" data-live="banner" />
 
             {{-- Baris 1: gauge + status perangkat. Baris 2: riwayat + aktivitas. --}}
             <div class="grid gap-6 lg:grid-cols-3">
                 <x-co-now-card :device="$device" :reading="$reading" :status="$status" :gauge-fraction="$gaugeFraction"
-                    class="lg:col-span-2" />
+                    data-live="co-now" class="lg:col-span-2" />
                 <div class="flex flex-wrap items-center justify-between gap-3">
                     <h2 id="co-now-title" class="text-sm font-medium text-gray-900">Karbon monoksida saat ini</h2>
                     @if ($device->isOnline())
@@ -74,12 +74,13 @@
                 </div>
                 </section>
 
-                <x-device-status-card :device="$device" :status="$status" :online="$device->isOnline()" />
+                <x-device-status-card :device="$device" :status="$status" :online="$device->isOnline()"
+                    data-live="device" />
 
                 <x-mini-history-chart :device="$device" :range="$range" class="lg:col-span-2" />
 
                 <x-activity-feed :events="$events" :telegram-connected="$telegramConnected"
-                    :cooldown-minutes="$cooldownMinutes" />
+                    :cooldown-minutes="$cooldownMinutes" data-live="activity" />
             </div>
         </div>
     @endif

@@ -303,4 +303,14 @@ class DashboardPageTest extends TestCase
         $this->actingAs(User::factory()->create())->get('/dashboard')
             ->assertDontSee('data-history-url', false);
     }
+
+
+    public function test_page_marks_the_four_live_regions(): void
+    {
+        $html = $this->actingAs($this->userWithReading('aman', 12))->get('/dashboard')->getContent();
+
+        foreach (['banner', 'co-now', 'device', 'activity'] as $name) {
+            $this->assertStringContainsString('data-live="'.$name.'"', $html);
+        }
+    }
 }

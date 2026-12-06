@@ -3,7 +3,7 @@
 @use('App\Support\ActivityTime')
 @use('App\Support\Ppm')
 
-<section class="rounded-2xl border border-gray-200 bg-white p-6" aria-labelledby="activity-title">
+<section {{ $attributes->class(['rounded-2xl border border-gray-200 bg-white p-6']) }} aria-labelledby="activity-title">
     <h2 id="activity-title" class="text-sm font-medium text-gray-900">Aktivitas terbaru</h2>
 
     @if ($events->isEmpty())

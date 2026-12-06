@@ -17,7 +17,7 @@
     $ledClass = $online ? $status->tone()['text'] : 'text-gray-500';
 @endphp
 
-<section class="rounded-2xl border border-gray-200 bg-white p-6" aria-labelledby="device-status-title">
+<section {{ $attributes->class(['rounded-2xl border border-gray-200 bg-white p-6']) }} aria-labelledby="device-status-title">
     <h2 id="device-status-title" class="text-sm font-medium text-gray-900">Status perangkat</h2>
 
     <div class="mt-4">
