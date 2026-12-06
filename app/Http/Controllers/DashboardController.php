@@ -9,6 +9,7 @@ use App\Support\GaugeScale;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use App\Enums\DashboardState;
 
 class DashboardController extends Controller
 {
@@ -48,6 +49,7 @@ class DashboardController extends Controller
 
         return response()->json([
             'level' => $data['status']->level?->value,
+            'state' => $data['status']->state->value,
             'ppm' => $data['reading']?->co_ppm,
             'online' => $device->isOnline(),
             'html' => view('dashboard.live', ['device' => $device] + $data)->render(),
@@ -58,11 +60,20 @@ class DashboardController extends Controller
         $device?->loadMissing('latestReading');
         $reading = $device?->latestReading;
 
+        // Fail-safe: offline, sensor error, dan memanaskan mengalahkan level dari pembacaan terakhir.
+        $status = DashboardStatus::resolve(
+            $reading?->status_level,
+            $device?->isOnline() ?? false,
+            $device?->sensor_status,
+        );
+
         return [
             'reading' => $reading,
-            'status' => DashboardStatus::for($reading?->status_level),
-            'gaugeFraction' => $device ? GaugeScale::fraction($reading?->co_ppm, $device->danger_ppm) : 0.0,
-
+            'status' => $status,
+            'gaugeFraction' => ($device && $status->showsReading)
+                ? GaugeScale::fraction($reading?->co_ppm, $device->danger_ppm)
+                : 0.0,
+            // Index (device_id, occurred_at) sudah ada; 5 terbaru cukup untuk ringkasan.
             'events' => $device?->events()->orderByDesc('occurred_at')->limit(5)->get() ?? collect(),
             'telegramConnected' => $device !== null && filled($device->telegram_chat_id),
             'cooldownMinutes' => intdiv((int) config('nafas.alert_cooldown_seconds', 300), 60),

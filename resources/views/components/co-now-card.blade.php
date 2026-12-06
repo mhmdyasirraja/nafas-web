@@ -13,8 +13,8 @@
     </div>
 
     <div class="mt-6 flex flex-col items-center gap-8 sm:flex-row">
-        <x-co-gauge :ppm="$reading?->co_ppm" :fraction="$gaugeFraction" :ring-class="$status->tone()['ring']"
-            :label="$status->label" />
+        <x-co-gauge :ppm="$status->showsReading ? $reading?->co_ppm : null" :fraction="$gaugeFraction"
+            :ring-class="$status->tone()['ring']" :label="$status->label" :empty-label="$status->gaugeEmptyLabel" />
 
         <div class="text-center sm:text-left">
             <h3 class="text-lg font-medium text-gray-900">{{ $status->headline }}</h3>
@@ -25,9 +25,11 @@
         </div>
     </div>
 
-        <div class="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 pt-4 text-xs text-gray-500">
+    <div
+        class="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 pt-4 text-xs text-gray-500">
         {{-- Kosong dan tersembunyi sampai dashboard-live.js memastikan pembaruan berhasil. --}}
         <span data-poll-note class="hidden"></span>
-        <span>Terakhir {{ $reading ? $reading->recorded_at->timezone('Asia/Jakarta')->format('H:i:s').' WIB' : '—' }}</span>
+        <span>Terakhir
+            {{ $reading ? $reading->recorded_at->timezone('Asia/Jakarta')->format('H:i:s') . ' WIB' : '—' }}</span>
     </div>
 </section>

@@ -25,11 +25,12 @@ if (root) {
     const notes = {
         ok: `Diperbarui setiap ${baseSeconds} detik`,
         retry: 'Gagal memperbarui. Mencoba lagi…',
+        stale: 'Koneksi ke server terputus. Data di layar mungkin sudah usang.',
         session: 'Sesi berakhir. Muat ulang halaman.',
         missing: 'Perangkat tidak ditemukan. Muat ulang halaman.',
     };
 
-    // Teks hanya muncul setelah polling benar-benar berhasil; kartu CO ikut diganti, jadi diterapkan ulang.
+
     function renderNote() {
         const el = document.querySelector('[data-poll-note]');
         if (!el) return;
@@ -39,6 +40,8 @@ if (root) {
             return;
         }
         el.textContent = text;
+        el.classList.toggle('font-semibold', noteKind === 'stale');
+        el.classList.toggle('text-status-waspada', noteKind === 'stale');
         el.classList.remove('hidden');
     }
 
@@ -97,7 +100,7 @@ if (root) {
         } catch (error) {
             if (error.name === 'AbortError') return;
             failures += 1;
-            noteKind = 'retry';
+            noteKind = failures >= 3 ? 'stale' : 'retry';
         }
 
         renderNote();

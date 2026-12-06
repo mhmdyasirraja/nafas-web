@@ -9,6 +9,7 @@ use App\Enums\HistoryRange;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
+use App\Enums\DashboardState;
 
 class DashboardPageTest extends TestCase
 {
@@ -63,16 +64,7 @@ class DashboardPageTest extends TestCase
 
     public function test_status_comes_from_latest_reading(): void
     {
-        $user = User::factory()->create();
-        $device = Device::factory()->for($user)->create();
-        $device->readings()->create([
-            'co_ppm' => 50,
-            'status_level' => 'bahaya',
-            'sensor_status' => 'ok',
-            'recorded_at' => now(),
-        ]);
-
-        $this->actingAs($user)->get('/dashboard')
+        $this->actingAs($this->userWithReading('bahaya', 50))->get('/dashboard')
             ->assertViewHas('status', fn($s) => $s->level === AlertLevel::Bahaya);
     }
 
@@ -88,7 +80,8 @@ class DashboardPageTest extends TestCase
     private function userWithReading(string $level, float $ppm, array $device = []): User
     {
         $user = User::factory()->create();
-        $dev = Device::factory()->for($user)->create($device);
+        // Default online; test offline menimpa last_seen_at.
+        $dev = Device::factory()->for($user)->create(array_merge(['last_seen_at' => now()], $device));
         $dev->readings()->create([
             'co_ppm' => $ppm,
             'status_level' => $level,
@@ -425,5 +418,73 @@ class DashboardPageTest extends TestCase
         // Sisa markup lama membuat kartu muncul ganda dan merusak grid.
         $this->assertSame(1, substr_count($html, 'id="co-now-title"'));
         $this->assertSame(1, substr_count($html, 'data-live="co-now"'));
+    }
+
+    public function test_offline_device_with_last_safe_reading_is_not_shown_as_safe(): void
+    {
+        $user = $this->userWithReading('aman', 12, ['last_seen_at' => now()->subHour()]);
+
+        $this->actingAs($user)->get('/dashboard')
+            ->assertSee('Perangkat tidak mengirim data')
+            ->assertSee('Kondisi udara saat ini tidak diketahui')
+            ->assertDontSee('Pemantauan aktif, kondisi terpantau aman')
+            ->assertViewHas('status', fn($s) => $s->state === DashboardState::Offline);
+    }
+
+    public function test_offline_device_still_reports_the_last_known_danger(): void
+    {
+        $user = $this->userWithReading('bahaya', 85, ['last_seen_at' => now()->subHour()]);
+
+        $this->actingAs($user)->get('/dashboard')
+            ->assertSee('Status terakhir sebelum terputus: Bahaya');
+    }
+
+    public function test_sensor_error_hides_the_ppm_and_says_what_to_do(): void
+    {
+        $user = $this->userWithReading('aman', 0, ['sensor_status' => 'error']);
+
+        $html = $this->actingAs($user)->get('/dashboard')
+            ->assertSee('Sensor bermasalah — data mungkin tidak akurat')
+            ->assertSee('Periksa perangkat dan sensornya')
+            ->assertDontSee('Pemantauan aktif, kondisi terpantau aman')
+            ->getContent();
+
+        $this->assertStringContainsString('aria-label="Pembacaan CO tidak ditampilkan karena sensor bermasalah"', $html);
+        $this->assertStringNotContainsString('aria-label="Karbon monoksida', $html);
+    }
+
+    public function test_warming_up_sensor_hides_the_ppm(): void
+    {
+        $user = $this->userWithReading('aman', 3, ['sensor_status' => 'warming_up']);
+
+        $this->actingAs($user)->get('/dashboard')
+            ->assertSee('Sensor sedang memanaskan')
+            ->assertDontSee('Pemantauan aktif, kondisi terpantau aman')
+            ->assertDontSee('aria-label="Karbon monoksida', false);
+    }
+
+    public function test_offline_takes_priority_over_a_stale_sensor_state(): void
+    {
+        $user = $this->userWithReading('aman', 12, ['last_seen_at' => now()->subHour(), 'sensor_status' => 'error']);
+
+        $this->actingAs($user)->get('/dashboard')
+            ->assertViewHas('status', fn($s) => $s->state === DashboardState::Offline);
+    }
+
+    public function test_healthy_online_device_still_shows_its_level(): void
+    {
+        $this->actingAs($this->userWithReading('waspada', 25))->get('/dashboard')
+            ->assertViewHas('status', fn($s) => $s->state === DashboardState::Normal && $s->level === AlertLevel::Waspada);
+    }
+
+    public function test_data_endpoint_reports_the_state(): void
+    {
+        $user = $this->userWithReading('aman', 12, ['last_seen_at' => now()->subHour()]);
+        $device = $user->devices()->first();
+
+        $this->actingAs($user)->getJson('/dashboard/data?device=' . $device->id)
+            ->assertOk()
+            ->assertJsonPath('state', 'offline')
+            ->assertJsonPath('level', null);
     }
 }
