@@ -328,7 +328,7 @@ class DashboardPageTest extends TestCase
         $this->actingAs($user)->get('/dashboard')->assertViewHas('pollSeconds', 8);
     }
 
-        public function test_data_endpoint_requires_login(): void
+    public function test_data_endpoint_requires_login(): void
     {
         $this->getJson('/dashboard/data?device=1')->assertUnauthorized();
     }
@@ -343,7 +343,7 @@ class DashboardPageTest extends TestCase
         $user = $this->userWithReading('bahaya', 50, ['last_seen_at' => now()]);
         $device = $user->devices()->first();
 
-        $response = $this->actingAs($user)->getJson('/dashboard/data?device='.$device->id)
+        $response = $this->actingAs($user)->getJson('/dashboard/data?device=' . $device->id)
             ->assertOk()
             ->assertJsonPath('level', 'bahaya')
             ->assertJsonPath('online', true);
@@ -352,7 +352,7 @@ class DashboardPageTest extends TestCase
 
         $html = $response->json('html');
         foreach (['banner', 'co-now', 'device', 'activity'] as $name) {
-            $this->assertStringContainsString('data-live="'.$name.'"', $html);
+            $this->assertStringContainsString('data-live="' . $name . '"', $html);
         }
         $this->assertStringContainsString('Bahaya — segera menuju udara segar', $html);
         $this->assertStringContainsString('role="alert"', $html);
@@ -363,7 +363,7 @@ class DashboardPageTest extends TestCase
         $user = User::factory()->create();
         $device = Device::factory()->for($user)->create();
 
-        $response = $this->actingAs($user)->getJson('/dashboard/data?device='.$device->id)->assertOk();
+        $response = $this->actingAs($user)->getJson('/dashboard/data?device=' . $device->id)->assertOk();
 
         $this->assertNull($response->json('level'));
         $this->assertNull($response->json('ppm'));
@@ -375,7 +375,7 @@ class DashboardPageTest extends TestCase
         $user = $this->userWithReading('bahaya', 50, ['last_seen_at' => now()->subHour()]);
         $device = $user->devices()->first();
 
-        $response = $this->actingAs($user)->getJson('/dashboard/data?device='.$device->id)
+        $response = $this->actingAs($user)->getJson('/dashboard/data?device=' . $device->id)
             ->assertJsonPath('online', false);
 
         $this->assertStringNotContainsString('Berbunyi', $response->json('html'));
@@ -386,11 +386,11 @@ class DashboardPageTest extends TestCase
         $foreign = Device::factory()->create();
 
         $this->actingAs(User::factory()->create())
-            ->getJson('/dashboard/data?device='.$foreign->id)
+            ->getJson('/dashboard/data?device=' . $foreign->id)
             ->assertNotFound();
     }
 
-        public function test_page_exposes_polling_hooks_for_the_selected_device(): void
+    public function test_page_exposes_polling_hooks_for_the_selected_device(): void
     {
         $user = $this->userWithReading('aman', 12);
         $device = $user->devices()->first();
@@ -416,5 +416,14 @@ class DashboardPageTest extends TestCase
 
         $this->actingAs($this->userWithReading('aman', 12))->get('/dashboard')
             ->assertSee('data-poll-seconds="8"', false);
+    }
+
+    public function test_co_card_is_rendered_exactly_once(): void
+    {
+        $html = $this->actingAs($this->userWithReading('aman', 12))->get('/dashboard')->getContent();
+
+        // Sisa markup lama membuat kartu muncul ganda dan merusak grid.
+        $this->assertSame(1, substr_count($html, 'id="co-now-title"'));
+        $this->assertSame(1, substr_count($html, 'data-live="co-now"'));
     }
 }
