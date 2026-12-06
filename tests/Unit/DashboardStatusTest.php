@@ -5,6 +5,8 @@ namespace Tests\Unit;
 use App\Enums\AlertLevel;
 use App\Support\DashboardStatus;
 use PHPUnit\Framework\TestCase;
+use App\Enums\DashboardState;
+use App\Enums\SensorStatus;
 
 class DashboardStatusTest extends TestCase
 {
@@ -47,5 +49,38 @@ class DashboardStatusTest extends TestCase
         $this->assertStringContainsString('status-waspada', DashboardStatus::for(AlertLevel::Waspada)->tone()['ring']);
         $this->assertStringContainsString('status-bahaya', DashboardStatus::for(AlertLevel::Bahaya)->tone()['text']);
         $this->assertStringNotContainsString('status-', DashboardStatus::for(null)->tone()['banner']);
+    }
+
+        public function test_resolve_priority_is_fail_safe(): void
+    {
+        $level = AlertLevel::Aman;
+
+        $this->assertSame(DashboardState::NoData, DashboardStatus::resolve(null, true, SensorStatus::Ok)->state);
+        $this->assertSame(DashboardState::Offline, DashboardStatus::resolve($level, false, SensorStatus::Ok)->state);
+        $this->assertSame(DashboardState::Offline, DashboardStatus::resolve($level, false, SensorStatus::Error)->state);
+        $this->assertSame(DashboardState::SensorError, DashboardStatus::resolve($level, true, SensorStatus::Error)->state);
+        $this->assertSame(DashboardState::WarmingUp, DashboardStatus::resolve($level, true, SensorStatus::WarmingUp)->state);
+        $this->assertSame(DashboardState::Normal, DashboardStatus::resolve($level, true, SensorStatus::Ok)->state);
+        $this->assertSame(DashboardState::Normal, DashboardStatus::resolve($level, true, null)->state);
+    }
+
+    public function test_only_normal_state_keeps_the_alert_level(): void
+    {
+        foreach ([[false, SensorStatus::Ok], [true, SensorStatus::Error], [true, SensorStatus::WarmingUp]] as [$online, $sensor]) {
+            $this->assertNull(DashboardStatus::resolve(AlertLevel::Bahaya, $online, $sensor)->level);
+        }
+
+        $this->assertSame(AlertLevel::Bahaya, DashboardStatus::resolve(AlertLevel::Bahaya, true, SensorStatus::Ok)->level);
+    }
+
+    public function test_untrusted_states_hide_the_reading_and_last_danger_is_kept_in_text(): void
+    {
+        $this->assertFalse(DashboardStatus::resolve(AlertLevel::Aman, true, SensorStatus::Error)->showsReading);
+        $this->assertFalse(DashboardStatus::resolve(AlertLevel::Aman, true, SensorStatus::WarmingUp)->showsReading);
+        $this->assertTrue(DashboardStatus::resolve(AlertLevel::Aman, false, SensorStatus::Ok)->showsReading);
+
+        $offline = DashboardStatus::resolve(AlertLevel::Bahaya, false, SensorStatus::Ok);
+        $this->assertStringContainsString('Status terakhir sebelum terputus: Bahaya', $offline->description);
+        $this->assertSame('Tidak diketahui', $offline->buzzerLabel());
     }
 }

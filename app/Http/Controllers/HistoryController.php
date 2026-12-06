@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\HistoryRange;
 use App\Http\Requests\HistoryDataRequest;
 use App\Services\ReadingAggregator;
+use App\Support\DeviceSelection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -14,9 +15,10 @@ class HistoryController extends Controller
 {
     public function index(Request $request): View
     {
-        $devices = $request->user()->devices()->orderBy('name')->get();
-
-        $device = $devices->firstWhere('id', (int) $request->query('device')) ?? $devices->first();
+    
+        $selection = DeviceSelection::fromRequest($request);
+        $devices = $selection->devices;
+        $device = $selection->device;
         $range = HistoryRange::tryFrom((string) $request->query('range')) ?? HistoryRange::TwentyFourHours;
 
         $device?->loadMissing('latestReading');

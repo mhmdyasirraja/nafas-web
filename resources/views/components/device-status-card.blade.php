@@ -12,12 +12,13 @@
 
     // Buzzer dan LED hanya diturunkan dari level; saat offline nilainya sudah kedaluwarsa.
     $buzzerText = $online ? $status->buzzerLabel() : 'Tidak diketahui';
-    $buzzerClass = ! $online ? 'text-gray-500' : ($status->buzzerLabel() === 'Berbunyi' ? 'text-status-bahaya' : 'text-gray-900');
+    $buzzerClass = !$online ? 'text-gray-500' : ($status->buzzerLabel() === 'Berbunyi' ? 'text-status-bahaya' : 'text-gray-900');
     $ledText = $online ? $status->ledLabel() : 'Tidak diketahui';
-    $ledClass = $online ? $status->tone()['text'] : 'text-gray-500';
+    $ledClass = ($online && $status->level !== null) ? $status->tone()['text'] : 'text-gray-500';
 @endphp
 
-<section class="rounded-2xl border border-gray-200 bg-white p-6" aria-labelledby="device-status-title">
+<section {{ $attributes->class(['rounded-2xl border border-gray-200 bg-white p-6']) }}
+    aria-labelledby="device-status-title">
     <h2 id="device-status-title" class="text-sm font-medium text-gray-900">Status perangkat</h2>
 
     <div class="mt-4">
@@ -30,7 +31,8 @@
     <dl class="mt-5 space-y-3 text-sm">
         <div class="flex items-center justify-between gap-4">
             <dt class="text-gray-500">Koneksi Wi-Fi</dt>
-            <dd class="font-medium {{ $online ? 'text-status-aman' : 'text-gray-500' }}">{{ $online ? 'Terhubung' : 'Terputus' }}</dd>
+            <dd class="font-medium {{ $online ? 'text-status-aman' : 'text-gray-500' }}">
+                {{ $online ? 'Terhubung' : 'Terputus' }}</dd>
         </div>
         <div class="flex items-center justify-between gap-4">
             <dt class="text-gray-500">Sensor</dt>
