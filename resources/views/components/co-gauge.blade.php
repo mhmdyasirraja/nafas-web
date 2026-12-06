@@ -1,7 +1,7 @@
 @props(['ppm' => null, 'fraction' => 0.0, 'ringClass' => 'stroke-gray-300', 'label' => ''])
 
 @php
-    // Busur 270° (celah di bawah). Panjang busur = 75% keliling lingkaran.
+
     $r = 52;
     $circ = 2 * M_PI * $r;
     $arc = $circ * 0.75;
