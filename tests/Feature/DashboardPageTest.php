@@ -389,4 +389,32 @@ class DashboardPageTest extends TestCase
             ->getJson('/dashboard/data?device='.$foreign->id)
             ->assertNotFound();
     }
+
+        public function test_page_exposes_polling_hooks_for_the_selected_device(): void
+    {
+        $user = $this->userWithReading('aman', 12);
+        $device = $user->devices()->first();
+
+        $this->actingAs($user)->get('/dashboard')
+            ->assertSee('data-dashboard-live', false)
+            ->assertSee(e(route('dashboard.data', ['device' => $device->id])), false)
+            ->assertSee('data-poll-seconds="5"', false);
+    }
+
+    public function test_server_html_never_claims_automatic_updates(): void
+    {
+        $html = $this->actingAs($this->userWithReading('aman', 12))->get('/dashboard')->getContent();
+
+        // Teks itu hanya boleh disuntikkan JS setelah polling berhasil.
+        $this->assertStringNotContainsString('Diperbarui setiap', $html);
+        $this->assertMatchesRegularExpression('/data-poll-note\s+class="hidden"/', $html);
+    }
+
+    public function test_poll_interval_is_rendered_from_config(): void
+    {
+        config(['nafas.dashboard_poll_seconds' => 8]);
+
+        $this->actingAs($this->userWithReading('aman', 12))->get('/dashboard')
+            ->assertSee('data-poll-seconds="8"', false);
+    }
 }

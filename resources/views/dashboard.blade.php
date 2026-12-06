@@ -11,7 +11,8 @@
             </a>
         </div>
     @else
-        <div class="mx-auto max-w-6xl space-y-6">
+        <div class="mx-auto max-w-6xl space-y-6" data-dashboard-live
+            data-live-url="{{ route('dashboard.data', ['device' => $device->id]) }}" data-poll-seconds="{{ $pollSeconds }}">
             <div class="flex flex-wrap items-start justify-between gap-4">
                 <div>
                     <h1 class="text-2xl font-semibold tracking-tight text-gray-900">Ringkasan pemantauan</h1>
