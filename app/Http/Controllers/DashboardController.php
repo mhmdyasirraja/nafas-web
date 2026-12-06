@@ -10,26 +10,23 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 use App\Enums\DashboardState;
+use App\Support\DeviceSelection;
 
 class DashboardController extends Controller
 {
-    public function index(Request $request): View
+        public function index(Request $request): View
     {
-        $devices = $request->user()->devices()->orderBy('name')->get();
+        $selection = DeviceSelection::fromRequest($request);
 
-
-        $device = $devices->firstWhere('id', (int) $request->query('device')) ?? $devices->first();
-
-
+        
         $range = HistoryRange::tryFrom((string) $request->query('range')) ?? HistoryRange::OneHour;
 
         return view('dashboard', [
-            'devices' => $devices,
-            'device' => $device,
+            'devices' => $selection->devices,
+            'device' => $selection->device,
             'range' => $range,
-        ] + $this->liveData($device));
+        ] + $this->liveData($selection->device));
     }
-
     /**
      * Data untuk bagian dashboard yang diperbarui otomatis (banner, gauge, status perangkat, aktivitas).
      * Dipakai halaman dan endpoint polling supaya keduanya tidak bisa berbeda.
