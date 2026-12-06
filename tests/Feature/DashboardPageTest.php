@@ -327,4 +327,66 @@ class DashboardPageTest extends TestCase
         config(['nafas.dashboard_poll_seconds' => 8]);
         $this->actingAs($user)->get('/dashboard')->assertViewHas('pollSeconds', 8);
     }
+
+        public function test_data_endpoint_requires_login(): void
+    {
+        $this->getJson('/dashboard/data?device=1')->assertUnauthorized();
+    }
+
+    public function test_data_endpoint_requires_a_device_id(): void
+    {
+        $this->actingAs(User::factory()->create())->getJson('/dashboard/data')->assertStatus(422);
+    }
+
+    public function test_data_endpoint_returns_status_and_rendered_regions(): void
+    {
+        $user = $this->userWithReading('bahaya', 50, ['last_seen_at' => now()]);
+        $device = $user->devices()->first();
+
+        $response = $this->actingAs($user)->getJson('/dashboard/data?device='.$device->id)
+            ->assertOk()
+            ->assertJsonPath('level', 'bahaya')
+            ->assertJsonPath('online', true);
+
+        $this->assertEquals(50, $response->json('ppm'));
+
+        $html = $response->json('html');
+        foreach (['banner', 'co-now', 'device', 'activity'] as $name) {
+            $this->assertStringContainsString('data-live="'.$name.'"', $html);
+        }
+        $this->assertStringContainsString('Bahaya — segera menuju udara segar', $html);
+        $this->assertStringContainsString('role="alert"', $html);
+    }
+
+    public function test_data_endpoint_for_device_without_reading_is_not_safe(): void
+    {
+        $user = User::factory()->create();
+        $device = Device::factory()->for($user)->create();
+
+        $response = $this->actingAs($user)->getJson('/dashboard/data?device='.$device->id)->assertOk();
+
+        $this->assertNull($response->json('level'));
+        $this->assertNull($response->json('ppm'));
+        $this->assertStringContainsString('Menunggu data', $response->json('html'));
+    }
+
+    public function test_data_endpoint_offline_device_does_not_claim_buzzer_state(): void
+    {
+        $user = $this->userWithReading('bahaya', 50, ['last_seen_at' => now()->subHour()]);
+        $device = $user->devices()->first();
+
+        $response = $this->actingAs($user)->getJson('/dashboard/data?device='.$device->id)
+            ->assertJsonPath('online', false);
+
+        $this->assertStringNotContainsString('Berbunyi', $response->json('html'));
+    }
+
+    public function test_data_endpoint_never_serves_another_users_device(): void
+    {
+        $foreign = Device::factory()->create();
+
+        $this->actingAs(User::factory()->create())
+            ->getJson('/dashboard/data?device='.$foreign->id)
+            ->assertNotFound();
+    }
 }
