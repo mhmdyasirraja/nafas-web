@@ -162,7 +162,8 @@ class DashboardPageTest extends TestCase
         $device = Device::factory()->for($user)->create();
         foreach (range(0, 5) as $i) {
             $device->events()->create([
-                'type' => 'status_changed', 'message' => "Kejadian {$i}",
+                'type' => 'status_changed',
+                'message' => "Kejadian {$i}",
                 'occurred_at' => now()->subMinutes($i),
             ]);
         }
@@ -198,12 +199,15 @@ class DashboardPageTest extends TestCase
         $user = User::factory()->create();
         $device = Device::factory()->for($user)->create();
         $device->events()->create([
-            'type' => 'status_changed', 'level' => 'bahaya', 'co_ppm' => 128,
+            'type' => 'status_changed',
+            'level' => 'bahaya',
+            'co_ppm' => 128,
             'message' => 'Bahaya · Alarm diaktifkan',
             'occurred_at' => CarbonImmutable::parse('2026-12-05 03:24:00', 'UTC'),
         ]);
         $device->events()->create([
-            'type' => 'connected', 'message' => 'Perangkat terhubung',
+            'type' => 'connected',
+            'message' => 'Perangkat terhubung',
             'occurred_at' => CarbonImmutable::parse('2026-12-04 03:00:00', 'UTC'),
         ]);
 
@@ -223,7 +227,7 @@ class DashboardPageTest extends TestCase
         $this->actingAs($user)->get('/dashboard')->assertDontSee('Telegram dipicu');
     }
 
-        public function test_telegram_connected_when_chat_id_is_set(): void
+    public function test_telegram_connected_when_chat_id_is_set(): void
     {
         $user = User::factory()->create();
         Device::factory()->for($user)->create(['telegram_chat_id' => '-1001234567']);
@@ -252,7 +256,7 @@ class DashboardPageTest extends TestCase
         $this->actingAs($user)->get('/dashboard')->assertSee('minimum 10 menit');
     }
 
-     public function test_range_defaults_to_one_hour(): void
+    public function test_range_defaults_to_one_hour(): void
     {
         $this->actingAs($this->userWithReading('aman', 12))->get('/dashboard')
             ->assertViewHas('range', HistoryRange::OneHour);
@@ -271,7 +275,7 @@ class DashboardPageTest extends TestCase
             ->assertViewHas('range', HistoryRange::OneHour);
     }
 
-        public function test_chart_section_points_to_history_data_with_device_thresholds(): void
+    public function test_chart_section_points_to_history_data_with_device_thresholds(): void
     {
         $user = User::factory()->create();
         $device = Device::factory()->for($user)->create(['warning_ppm' => 20, 'danger_ppm' => 40]);
@@ -310,7 +314,17 @@ class DashboardPageTest extends TestCase
         $html = $this->actingAs($this->userWithReading('aman', 12))->get('/dashboard')->getContent();
 
         foreach (['banner', 'co-now', 'device', 'activity'] as $name) {
-            $this->assertStringContainsString('data-live="'.$name.'"', $html);
+            $this->assertStringContainsString('data-live="' . $name . '"', $html);
         }
+    }
+
+    public function test_poll_interval_comes_from_config(): void
+    {
+        $user = $this->userWithReading('aman', 12);
+
+        $this->actingAs($user)->get('/dashboard')->assertViewHas('pollSeconds', 5);
+
+        config(['nafas.dashboard_poll_seconds' => 8]);
+        $this->actingAs($user)->get('/dashboard')->assertViewHas('pollSeconds', 8);
     }
 }

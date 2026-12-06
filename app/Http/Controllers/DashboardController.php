@@ -15,10 +15,10 @@ class DashboardController extends Controller
     {
         $devices = $request->user()->devices()->orderBy('name')->get();
 
-      
+
         $device = $devices->firstWhere('id', (int) $request->query('device')) ?? $devices->first();
 
-        
+
         $range = HistoryRange::tryFrom((string) $request->query('range')) ?? HistoryRange::OneHour;
 
         return view('dashboard', [
@@ -43,10 +43,11 @@ class DashboardController extends Controller
             'reading' => $reading,
             'status' => DashboardStatus::for($reading?->status_level),
             'gaugeFraction' => $device ? GaugeScale::fraction($reading?->co_ppm, $device->danger_ppm) : 0.0,
-            
+
             'events' => $device?->events()->orderByDesc('occurred_at')->limit(5)->get() ?? collect(),
             'telegramConnected' => $device !== null && filled($device->telegram_chat_id),
             'cooldownMinutes' => intdiv((int) config('nafas.alert_cooldown_seconds', 300), 60),
+            'pollSeconds' => max(2, (int) config('nafas.dashboard_poll_seconds', 5)),
         ];
     }
 }
