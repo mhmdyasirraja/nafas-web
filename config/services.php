@@ -35,4 +35,8 @@ return [
         ],
     ],
 
+    'telegram' => [
+        'token' => env('8862556598:AAGH0EBj9T3PFbuGDgpIr6R6q-LzgVnVWow'),
+    ],
+
 ];

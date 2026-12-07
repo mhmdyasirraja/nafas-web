@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\DeviceSelection;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -9,14 +10,12 @@ class NotificationSettingsController extends Controller
 {
     public function index(Request $request): View
     {
-        
-        $devices = $request->user()->devices()->orderBy('name')->get();
-
-        $device = $devices->firstWhere('id', (int) $request->query('device')) ?? $devices->first();
+        // Sama seperti Riwayat dan Dashboard (D18): ?device salah atau milik orang lain -> perangkat pertama.
+        $selection = DeviceSelection::fromRequest($request);
 
         return view('pages.notifications', [
-            'devices' => $devices,
-            'device' => $device,
+            'devices' => $selection->devices,
+            'device' => $selection->device,
             'cooldownMinutes' => intdiv((int) config('nafas.alert_cooldown_seconds'), 60),
         ]);
     }
