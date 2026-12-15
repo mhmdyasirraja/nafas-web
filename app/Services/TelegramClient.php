@@ -7,34 +7,61 @@ use Illuminate\Support\Facades\Http;
 
 class TelegramClient
 {
-    /**
-     * Kirim pesan teks polos. Melempar TelegramException bila gagal.
-     * Teks polos (tanpa parse_mode) supaya lokasi/nama buatan pengguna tidak perlu di-escape.
-     */
+    public function isConfigured(): bool
+    {
+        return filled($this->token());
+    }
+
+    /** Kirim teks biasa (tanpa parse_mode, supaya karakter khusus tidak merusak pesan). */
     public function sendMessage(string $chatId, string $text): void
     {
-        $token = config('services.telegram.token');
+        $this->call('sendMessage', [
+            'chat_id' => $chatId,
+            'text' => $text,
+            'disable_web_page_preview' => true,
+        ]);
+    }
+
+    /** @return array<int, array<string, mixed>> */
+    public function getUpdates(): array
+    {
+        return $this->call('getUpdates', ['timeout' => 0, 'limit' => 100]) ?? [];
+    }
+
+    private function call(string $method, array $payload): mixed
+    {
+        $token = $this->token();
 
         if (blank($token)) {
-            throw new TelegramException('TELEGRAM_BOT_TOKEN belum diatur di .env.');
+            throw new TelegramException('Token bot Telegram belum diisi (TELEGRAM_BOT_TOKEN di .env).');
         }
 
         try {
-            $response = Http::timeout(5)
-                ->connectTimeout(3)
-                ->asJson()
-                ->post("https://api.telegram.org/bot{$token}/sendMessage", [
-                    'chat_id' => $chatId,
-                    'text' => $text,
-                    'disable_web_page_preview' => true,
-                ]);
-        } catch (ConnectionException) {
-            // Sengaja tidak merantai exception asli: pesannya memuat URL yang berisi token.
-            throw new TelegramException('Tidak bisa terhubung ke Telegram (timeout atau jaringan).');
+            // Target notifikasi <= 10 detik: timeout pendek, tanpa retry (pembacaan berikutnya mencoba lagi).
+            $response = Http::asJson()->acceptJson()->connectTimeout(3)->timeout(5)
+                ->post("https://api.telegram.org/bot{$token}/{$method}", $payload);
+        } catch (ConnectionException $e) {
+            // Pesan Guzzle memuat URL lengkap termasuk token, jadi dibersihkan dan exception asal tidak diteruskan.
+            throw new TelegramException(
+                'Tidak bisa terhubung ke Telegram: '.str_replace($token, '[token]', $e->getMessage())
+            );
         }
 
-        if ($response->failed()) {
-            throw new TelegramException($response->json('description') ?? 'Telegram membalas HTTP '.$response->status());
+        $body = $response->json();
+
+        if ($response->failed() || ! ($body['ok'] ?? false)) {
+            $description = is_array($body) ? ($body['description'] ?? null) : null;
+
+            throw new TelegramException(
+                'Telegram menolak permintaan'.($description ? ": {$description}" : " (HTTP {$response->status()})")
+            );
         }
+
+        return $body['result'] ?? null;
+    }
+
+    private function token(): ?string
+    {
+        return config('services.telegram.bot_token');
     }
 }
