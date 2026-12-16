@@ -14,11 +14,11 @@ use App\Support\DeviceSelection;
 
 class DashboardController extends Controller
 {
-        public function index(Request $request): View
+    public function index(Request $request): View
     {
         $selection = DeviceSelection::fromRequest($request);
 
-        
+
         $range = HistoryRange::tryFrom((string) $request->query('range')) ?? HistoryRange::OneHour;
 
         return view('dashboard', [
@@ -62,6 +62,7 @@ class DashboardController extends Controller
             $reading?->status_level,
             $device?->isOnline() ?? false,
             $device?->sensor_status,
+            $reading !== null,
         );
 
         return [

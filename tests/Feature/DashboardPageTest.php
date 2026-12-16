@@ -487,4 +487,17 @@ class DashboardPageTest extends TestCase
             ->assertJsonPath('state', 'offline')
             ->assertJsonPath('level', null);
     }
+
+        public function test_sensor_error_reading_stored_without_a_level_shows_the_sensor_error_state(): void
+    {
+        $user = User::factory()->create();
+        $device = Device::factory()->for($user)->create(['last_seen_at' => now(), 'sensor_status' => 'error']);
+        $device->readings()->create([
+            'co_ppm' => null, 'status_level' => null, 'sensor_status' => 'error', 'recorded_at' => now(),
+        ]);
+
+        $this->actingAs($user)->get('/dashboard')
+            ->assertSee('Sensor bermasalah — data mungkin tidak akurat')
+            ->assertViewHas('status', fn ($s) => $s->state === DashboardState::SensorError);
+    }
 }

@@ -83,4 +83,23 @@ class DashboardStatusTest extends TestCase
         $this->assertStringContainsString('Status terakhir sebelum terputus: Bahaya', $offline->description);
         $this->assertSame('Tidak diketahui', $offline->buzzerLabel());
     }
+
+        public function test_a_reading_without_a_level_still_shows_the_sensor_state(): void
+    {
+        $this->assertSame(DashboardState::SensorError, DashboardStatus::resolve(null, true, SensorStatus::Error)->state);
+        $this->assertSame(DashboardState::WarmingUp, DashboardStatus::resolve(null, true, SensorStatus::WarmingUp)->state);
+        $this->assertSame(DashboardState::Offline, DashboardStatus::resolve(null, false, SensorStatus::Error)->state);
+    }
+
+    public function test_no_reading_at_all_is_no_data_even_when_online(): void
+    {
+        $this->assertSame(DashboardState::NoData, DashboardStatus::resolve(AlertLevel::Aman, true, SensorStatus::Ok, false)->state);
+    }
+
+    public function test_offline_after_an_invalid_reading_says_so(): void
+    {
+        $status = DashboardStatus::resolve(null, false, SensorStatus::Error);
+
+        $this->assertStringContainsString('tidak valid', $status->description);
+    }
 }
