@@ -150,4 +150,23 @@ class ReadingIngestServiceTest extends TestCase
 
         Http::assertSentCount(1);
     }
+
+        public function test_adc_and_firmware_version_are_stored(): void
+    {
+        $device = $this->device();
+
+        $reading = app(ReadingIngestService::class)->ingest($device, 12.5, AlertLevel::Aman, SensorStatus::Ok, null, 450, '1.2.0');
+
+        $this->assertSame(450, $reading->adc_value);
+        $this->assertSame('1.2.0', $device->fresh()->firmware_version);
+    }
+
+    public function test_firmware_version_is_kept_when_a_reading_does_not_report_one(): void
+    {
+        $device = $this->device(['firmware_version' => '1.0.0']);
+
+        $this->ingest($device, 12, AlertLevel::Aman);
+
+        $this->assertSame('1.0.0', $device->fresh()->firmware_version);
+    }
 }

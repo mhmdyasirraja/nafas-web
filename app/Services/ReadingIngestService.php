@@ -15,7 +15,9 @@ use Throwable;
  */
 class ReadingIngestService
 {
-    public function __construct(private readonly AlertDispatcher $alerts) {}
+    public function __construct(private readonly AlertDispatcher $alerts)
+    {
+    }
 
     public function ingest(
         Device $device,
@@ -23,6 +25,8 @@ class ReadingIngestService
         ?AlertLevel $level,
         SensorStatus $sensor,
         ?CarbonInterface $at = null,
+        ?int $adc = null,
+        ?string $firmware = null,
     ): SensorReading {
         $at ??= now();
 
@@ -38,20 +42,25 @@ class ReadingIngestService
         $usable = $sensor === SensorStatus::Ok && $ppm !== null && $level !== null;
 
         $reading = $device->readings()->create([
+            'adc_value' => $adc,
             'co_ppm' => $usable ? $ppm : null,
             'status_level' => $usable ? $level->value : null,
             'sensor_status' => $sensor->value,
             'recorded_at' => $at,
         ]);
 
-        $device->forceFill(['last_seen_at' => $at, 'sensor_status' => $sensor->value])->save();
+        $device->forceFill([
+            'last_seen_at' => $at,
+            'sensor_status' => $sensor->value,
+            'firmware_version' => $firmware ?? $device->firmware_version,
+        ])->save();
 
-        if (! $wasOnline) {
+        if (!$wasOnline) {
             $this->event($device, 'connected', 'Perangkat terhubung', $at);
         }
 
         if ($previousSensor !== null && $previousSensor !== $sensor) {
-            $this->event($device, 'sensor_status_changed', 'Sensor: '.$sensor->label(), $at);
+            $this->event($device, 'sensor_status_changed', 'Sensor: ' . $sensor->label(), $at);
         }
 
         if ($usable && $previousLevel !== null && $previousLevel !== $level) {
