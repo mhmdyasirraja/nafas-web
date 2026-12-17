@@ -102,23 +102,27 @@ final readonly class DashboardStatus
         };
     }
 
-    /**
+        /**
      * Status gabungan. Urutan = prioritas fail-safe:
      * belum ada data, lalu offline, lalu sensor error, lalu memanaskan, baru level.
      * Offline mengalahkan status sensor karena status sensor yang tersimpan sudah kedaluwarsa.
+     *
+     * $hasReading: false bila perangkat belum pernah mengirim pembacaan. Pembacaan dari sensor yang tidak valid
+     * tersimpan tanpa level, jadi level null saja tidak berarti "belum ada data".
      */
-    public static function resolve(?AlertLevel $level, bool $online, ?SensorStatus $sensor): self
+    public static function resolve(?AlertLevel $level, bool $online, ?SensorStatus $sensor, bool $hasReading = true): self
     {
         return match (true) {
-            $level === null => self::for(null),
+            ! $hasReading => self::for(null),
             ! $online => self::offline($level),
             $sensor === SensorStatus::Error => self::sensorError(),
             $sensor === SensorStatus::WarmingUp => self::warmingUp(),
+            $level === null => self::for(null),
             default => self::for($level),
         };
     }
 
-    private static function offline(AlertLevel $lastLevel): self
+    private static function offline(?AlertLevel $lastLevel): self
     {
         return new self(
             state: DashboardState::Offline,
@@ -128,7 +132,9 @@ final readonly class DashboardStatus
             bannerMessage: 'Kondisi udara saat ini tidak diketahui. Jangan mengandalkan dashboard sampai perangkat terhubung kembali.',
             headline: 'Pembacaan terakhir',
             // Status terakhir sengaja disebut: bila terakhir Bahaya, itu tidak boleh hilang dari layar.
-            description: 'Status terakhir sebelum terputus: '.self::for($lastLevel)->label.'. Angka ini bukan kondisi saat ini.',
+            description: $lastLevel === null
+                ? 'Pembacaan terakhir sebelum terputus tidak valid (sensor bermasalah atau memanaskan). Angka ini bukan kondisi saat ini.'
+                : 'Status terakhir sebelum terputus: '.self::for($lastLevel)->label.'. Angka ini bukan kondisi saat ini.',
         );
     }
 
