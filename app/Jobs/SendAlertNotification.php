@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Enums\EventType;
 use App\Models\AlertNotification;
 use App\Services\TelegramClient;
 use App\Services\TelegramException;
@@ -46,10 +47,23 @@ class SendAlertNotification
         }
 
         $notification->update(['status' => 'sent', 'sent_at' => now(), 'error' => null]);
+        $this->record($notification, EventType::TelegramSent, 'Telegram terkirim');
     }
 
     private function fail(AlertNotification $notification, string $reason): void
     {
         $notification->update(['status' => 'failed', 'error' => $reason]);
+        $this->record($notification, EventType::TelegramFailed, 'Telegram gagal terkirim');
+    }
+
+    /** Tampil di "Aktivitas terbaru" supaya hasil kirim terlihat di dashboard. Alasan gagal hanya di alert_notifications. */
+    private function record(AlertNotification $notification, EventType $type, string $text): void
+    {
+        $notification->device->events()->create([
+            'type' => $type,
+            'level' => $notification->level,
+            'message' => $text.' · '.ucfirst($notification->level->value),
+            'occurred_at' => now(),
+        ]);
     }
 }

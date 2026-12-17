@@ -9,6 +9,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
+use App\Enums\AlertLevel;
 
 class SendAlertNotificationTest extends TestCase
 {
@@ -101,5 +102,44 @@ class SendAlertNotificationTest extends TestCase
 
         Http::assertNothingSent();
         $this->assertSame('failed', $notification->fresh()->status);
+    }
+
+        public function test_a_successful_send_leaves_an_activity_event(): void
+    {
+        Http::fake(['api.telegram.org/*' => Http::response(['ok' => true, 'result' => []])]);
+        $notification = $this->pending();
+
+        SendAlertNotification::dispatchSync($notification->id);
+
+        $event = $notification->device->events()->where('type', 'telegram_sent')->first();
+        $this->assertNotNull($event);
+        $this->assertSame('Telegram terkirim · Bahaya', $event->message);
+        $this->assertSame(AlertLevel::Bahaya, $event->level);
+    }
+
+    public function test_a_failed_send_leaves_a_failure_event_without_the_reason(): void
+    {
+        Http::fake(['api.telegram.org/*' => Http::response(
+            ['ok' => false, 'description' => 'Bad Request: chat not found'], 400
+        )]);
+        $notification = $this->pending();
+
+        SendAlertNotification::dispatchSync($notification->id);
+
+        $event = $notification->device->events()->where('type', 'telegram_failed')->first();
+        $this->assertNotNull($event);
+        $this->assertSame('Telegram gagal terkirim · Bahaya', $event->message);
+        $this->assertStringNotContainsString('chat not found', $event->message);
+    }
+
+    public function test_running_twice_leaves_a_single_event(): void
+    {
+        Http::fake(['api.telegram.org/*' => Http::response(['ok' => true, 'result' => []])]);
+        $notification = $this->pending();
+
+        SendAlertNotification::dispatchSync($notification->id);
+        SendAlertNotification::dispatchSync($notification->id);
+
+        $this->assertSame(1, $notification->device->events()->where('type', 'telegram_sent')->count());
     }
 }
