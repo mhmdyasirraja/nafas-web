@@ -7,11 +7,13 @@ use App\Enums\SensorStatus;
 use App\Models\Device;
 use App\Models\SensorReading;
 use Carbon\CarbonInterface;
+use Illuminate\Support\Facades\Log;
 use Throwable;
 
 /**
  * Satu pintu pemrosesan pembacaan dari perangkat: simpan, perbarui perangkat, catat peristiwa, picu Telegram.
- * Level berasal dari perangkat (sumber kebenaran = ESP32); sensor tidak valid = ppm dan level disimpan null.
+ * Level yang disimpan = yang lebih parah antara level dari alat dan level hitungan server (ppm + ambang
+ * perangkat); alat hanya bisa menaikkan, tidak bisa menurunkan. Sensor tidak valid = ppm dan level null.
  */
 class ReadingIngestService
 {
@@ -38,8 +40,28 @@ class ReadingIngestService
         // Level valid terakhir: pembacaan tanpa level (sensor tidak valid) tidak dihitung sebagai perubahan status.
         $previousLevel = $device->readings()->whereNotNull('status_level')->latest('recorded_at')->first()?->status_level;
 
-        // Sensor tidak valid: simpan null, bukan 0 yang terbaca "Aman".
-        $usable = $sensor === SensorStatus::Ok && $ppm !== null && $level !== null;
+        // Nilai yang diklasifikasi harus sama dengan yang tersimpan: kolom co_ppm hanya 2 desimal.
+        $ppm = $ppm !== null ? round($ppm, 2) : null;
+
+        // Sensor tidak valid: simpan null, bukan 0 yang terbaca "Aman". Level dari alat tidak lagi syarat.
+        $usable = $sensor === SensorStatus::Ok && $ppm !== null;
+
+        if ($usable) {
+            $serverLevel = AlertLevel::fromPpm($ppm, $device->warning_ppm, $device->danger_ppm);
+
+            if ($level !== null && $level !== $serverLevel) {
+                Log::warning('Level alat berbeda dari hitungan server; memakai yang lebih parah.', [
+                    'device' => $device->device_code,
+                    'ppm' => $ppm,
+                    'reported' => $level->value,
+                    'server' => $serverLevel->value,
+                ]);
+            }
+
+            $level = $level === null ? $serverLevel : $serverLevel->moreSevereThan($level);
+        } else {
+            $level = null;
+        }
 
         $reading = $device->readings()->create([
             'adc_value' => $adc,

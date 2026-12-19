@@ -107,8 +107,7 @@ class ReadingApiTest extends TestCase
         [$device, $token] = $this->deviceWithToken();
 
         $this->withToken($token)->postJson('/api/v1/readings', [
-            'kode_perangkat' => $device->device_code,
-            'sensor_status' => 'ok',
+            'kode_perangkat' => $device->device_code, 'sensor_status' => 'ok',
         ])->assertStatus(422)->assertJsonValidationErrors(['nilai_adc', 'kadar_co_ppm', 'status_level']);
     }
 
@@ -117,13 +116,8 @@ class ReadingApiTest extends TestCase
         [$device, $token] = $this->deviceWithToken();
 
         foreach ([
-            ['nilai_adc' => 5000],
-            ['nilai_adc' => -1],
-            ['kadar_co_ppm' => -1],
-            ['kadar_co_ppm' => 9999],
-            ['status_level' => 'kritis'],
-            ['sensor_status' => 'rusak'],
-            ['firmware_version' => str_repeat('x', 21)],
+            ['nilai_adc' => 5000], ['nilai_adc' => -1], ['kadar_co_ppm' => -1], ['kadar_co_ppm' => 9999],
+            ['status_level' => 'kritis'], ['sensor_status' => 'rusak'], ['firmware_version' => str_repeat('x', 21)],
         ] as $bad) {
             $this->withToken($token)->postJson('/api/v1/readings', $this->payload($device, $bad))
                 ->assertStatus(422);
@@ -152,12 +146,12 @@ class ReadingApiTest extends TestCase
         Http::fake();
         [$device, $token] = $this->deviceWithToken(['danger_ppm' => 35]);
 
-        // 50 ppm di atas ambang, tapi alat melaporkan aman: server menyimpan apa yang dilaporkan alat.
+        // 50 ppm di atas ambang, tapi alat melaporkan aman: alat tidak boleh menurunkan level,
+        // server menyimpan yang lebih parah (keputusan D17c).
         $this->withToken($token)->postJson('/api/v1/readings', $this->payload($device, ['kadar_co_ppm' => 50, 'status_level' => 'aman']))
             ->assertCreated();
 
-        $this->assertSame('aman', $device->readings()->first()->status_level->value);
-        Http::assertNothingSent();
+        $this->assertSame('bahaya', $device->readings()->first()->status_level->value);
     }
 
     public function test_a_bahaya_reading_triggers_telegram_through_the_api(): void
