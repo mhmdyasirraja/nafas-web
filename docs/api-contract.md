@@ -1,7 +1,8 @@
 # Kontrak API perangkat (v1)
 
-Status: level status dipercaya dari alat (disepakati 17 Desember 2026). Poin lain mengikuti usulan awal
-dan **belum dicocokkan dengan firmware ESP32**.
+Status: level yang disimpan = yang lebih parah antara klaim alat dan hitungan server (usulan 19 Desember 2026,
+menggantikan kesepakatan 17 Desember "dipercaya dari alat"; menunggu persetujuan lewat PR).
+Poin lain mengikuti usulan awal dan **belum dicocokkan dengan firmware ESP32**.
 
 ## Kirim pembacaan
 
@@ -21,12 +22,19 @@ Body:
 | `sensor_status` | string | Wajib: `ok`, `warming_up`, atau `error`. |
 | `nilai_adc` | integer | 0 sampai 4095. Wajib bila `sensor_status` = `ok`. |
 | `kadar_co_ppm` | number | 0 sampai 5000. Wajib bila `ok`; selain itu boleh null. |
-| `status_level` | string | `aman`, `waspada`, atau `bahaya` (dari alat). Wajib bila `ok`; selain itu boleh null. |
+| `status_level` | string | Opsional. Klaim level dari alat (`aman`, `waspada`, `bahaya`). Server menghitung level sendiri dari `kadar_co_ppm` dan ambang perangkat, lalu menyimpan yang lebih parah; alat hanya bisa menaikkan level, tidak menurunkan. Nilai kosong atau tidak dikenal diabaikan (bukan error). Maksimal 20 karakter. |
 | `config_version` | integer | Opsional. Versi pengaturan yang dipegang alat. |
 | `firmware_version` | string | Opsional, maksimal 20 karakter. |
 
 Bila `sensor_status` bukan `ok`, ppm dan level **tidak disimpan** (null), supaya tidak tampil sebagai Aman.
 Waktu pembacaan = waktu server saat diterima (ESP32 tidak punya jam andal).
+
+### Penentuan level
+
+1. `kadar_co_ppm` dibulatkan 2 desimal (sama dengan kolom `co_ppm`), lalu dihitung: Aman jika < `warning_ppm`, Waspada jika >= `warning_ppm` dan <= `danger_ppm`, Bahaya jika > `danger_ppm`.
+2. Level yang disimpan dan dipakai Telegram adalah yang lebih parah antara hasil itu dan `status_level` dari alat.
+3. Bila keduanya berbeda, server mencatat peringatan di log. Selisih sementara wajar tepat setelah ambang diubah dan alat belum menerima `config_version` baru.
+4. Sensor tidak valid (`sensor_status` bukan `ok`): ppm dan level disimpan null.
 
 Contoh:
 
