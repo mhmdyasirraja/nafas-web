@@ -2,7 +2,6 @@
 
 namespace App\Http\Requests;
 
-use App\Enums\AlertLevel;
 use App\Enums\SensorStatus;
 use App\Models\Device;
 use Illuminate\Foundation\Http\FormRequest;
@@ -21,7 +20,7 @@ class StoreReadingRequest extends FormRequest
     {
         /** @var Device $device */
         $device = $this->attributes->get('device');
-        $sensorOk = fn (): bool => $this->input('sensor_status') === 'ok';
+        $sensorOk = fn(): bool => $this->input('sensor_status') === 'ok';
 
         return [
             'kode_perangkat' => ['required', 'string', Rule::in([$device->device_code])],
@@ -29,7 +28,9 @@ class StoreReadingRequest extends FormRequest
             // ESP32 12-bit: 0 sampai 4095. Wajib hanya bila sensor normal.
             'nilai_adc' => [Rule::requiredIf($sensorOk), 'nullable', 'integer', 'between:0,4095'],
             'kadar_co_ppm' => [Rule::requiredIf($sensorOk), 'nullable', 'numeric', 'between:0,5000'],
-            'status_level' => [Rule::requiredIf($sensorOk), 'nullable', Rule::enum(AlertLevel::class)],
+            // Hanya klaim alat: opsional dan toleran. ppm adalah data utama; label yang aneh tidak boleh
+            // membuat pembacaan ditolak. Nilai yang tidak dikenal diabaikan di controller.
+            'status_level' => ['nullable', 'string', 'max:20'],
             'config_version' => ['nullable', 'integer', 'min:0'],
             'firmware_version' => ['nullable', 'string', 'max:20'],
         ];

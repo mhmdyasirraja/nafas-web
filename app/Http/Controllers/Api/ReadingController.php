@@ -21,11 +21,17 @@ class ReadingController extends Controller
         $sensor = SensorStatus::from($data['sensor_status']);
         $usable = $sensor === SensorStatus::Ok;
 
+        // Klaim level dari alat hanya masukan tambahan. tryFrom(), bukan from(): nilai kosong atau tak dikenal
+        // menjadi null (server menghitung sendiri), bukan ValueError yang berujung HTTP 500.
+        $reported = isset($data['status_level'])
+            ? AlertLevel::tryFrom(strtolower(trim($data['status_level'])))
+            : null;
+
         $ingest->ingest(
             device: $device,
             ppm: $usable ? (float) $data['kadar_co_ppm'] : null,
-            // Keputusan: level dipercaya dari alat (sumber kebenaran = ESP32; Telegram sepakat dengan buzzer).
-            level: $usable ? AlertLevel::from($data['status_level']) : null,
+            // Keputusan D17(c): service menyimpan yang lebih parah antara klaim alat dan hitungan server.
+            level: $usable ? $reported : null,
             sensor: $sensor,
             adc: isset($data['nilai_adc']) ? (int) $data['nilai_adc'] : null,
             firmware: $data['firmware_version'] ?? null,
