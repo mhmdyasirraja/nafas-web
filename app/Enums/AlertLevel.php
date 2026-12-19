@@ -28,6 +28,12 @@ enum AlertLevel: string
         };
     }
 
+    /** Pilih yang lebih parah; dipakai saat level dari alat dan level hitungan server berbeda. */
+    public function moreSevereThan(self $other): self
+    {
+        return $this->severity() >= $other->severity() ? $this : $other;
+    }
+
     public static function fromSeverity(int $severity): ?self
     {
         foreach (self::cases() as $case) {
