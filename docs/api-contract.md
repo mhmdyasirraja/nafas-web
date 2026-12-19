@@ -53,6 +53,17 @@ Setelah menerima, alat menyimpan config itu dan memakainya di pengiriman berikut
 | 429 | Terlalu sering; header `Retry-After` (detik) | Tunggu sesuai `Retry-After`. |
 | 5xx | Gangguan server | Coba lagi dengan jeda yang makin lama (backoff). |
 
+## Batas laju
+
+| Lapis | Batas | Kunci |
+|---|---|---|
+| Per alamat IP (sebelum autentikasi) | 60 permintaan per menit | IP |
+| Per perangkat (setelah autentikasi) | 20 permintaan per menit | perangkat |
+
+Interval kirim minimum 5 detik (maksimal 12 per menit), jadi alat yang taat tidak pernah menyentuh batas.
+Saat terkena batas, server menjawab `429` dengan header `Retry-After` (detik); alat menunggu selama itu
+sebelum mengirim lagi, dan **tidak** mencoba berulang-ulang.
+
 ## Catatan
 
 - HTTPS dan validasi sertifikat di ESP32 belum diputuskan (Tahap 9 sampai 10).

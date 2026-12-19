@@ -7,6 +7,10 @@ use App\Models\Device;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\RateLimiter;
+
+
 
 class ReadingApiTest extends TestCase
 {
@@ -18,6 +22,13 @@ class ReadingApiTest extends TestCase
         [$plain, $hash] = Device::generateToken();
 
         return [Device::factory()->create(array_merge(['token_hash' => $hash], $attributes)), $plain];
+    }
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        RateLimiter::clear('ip:127.0.0.1');
     }
 
     private function payload(Device $device, array $override = []): array
@@ -96,7 +107,8 @@ class ReadingApiTest extends TestCase
         [$device, $token] = $this->deviceWithToken();
 
         $this->withToken($token)->postJson('/api/v1/readings', [
-            'kode_perangkat' => $device->device_code, 'sensor_status' => 'ok',
+            'kode_perangkat' => $device->device_code,
+            'sensor_status' => 'ok',
         ])->assertStatus(422)->assertJsonValidationErrors(['nilai_adc', 'kadar_co_ppm', 'status_level']);
     }
 
@@ -105,8 +117,13 @@ class ReadingApiTest extends TestCase
         [$device, $token] = $this->deviceWithToken();
 
         foreach ([
-            ['nilai_adc' => 5000], ['nilai_adc' => -1], ['kadar_co_ppm' => -1], ['kadar_co_ppm' => 9999],
-            ['status_level' => 'kritis'], ['sensor_status' => 'rusak'], ['firmware_version' => str_repeat('x', 21)],
+            ['nilai_adc' => 5000],
+            ['nilai_adc' => -1],
+            ['kadar_co_ppm' => -1],
+            ['kadar_co_ppm' => 9999],
+            ['status_level' => 'kritis'],
+            ['sensor_status' => 'rusak'],
+            ['firmware_version' => str_repeat('x', 21)],
         ] as $bad) {
             $this->withToken($token)->postJson('/api/v1/readings', $this->payload($device, $bad))
                 ->assertStatus(422);
@@ -120,7 +137,8 @@ class ReadingApiTest extends TestCase
         [$device, $token] = $this->deviceWithToken();
 
         $this->withToken($token)->postJson('/api/v1/readings', [
-            'kode_perangkat' => $device->device_code, 'sensor_status' => 'error',
+            'kode_perangkat' => $device->device_code,
+            'sensor_status' => 'error',
         ])->assertCreated();
 
         $reading = $device->readings()->first();
@@ -147,14 +165,16 @@ class ReadingApiTest extends TestCase
         config(['services.telegram.bot_token' => '123456:SECRET', 'nafas.alert_cooldown_seconds' => 300]);
         Http::fake(['api.telegram.org/*' => Http::response(['ok' => true, 'result' => []])]);
         [$device, $token] = $this->deviceWithToken([
-            'telegram_chat_id' => '-1001234567', 'notify_on_warning' => true, 'notify_on_danger' => true,
+            'telegram_chat_id' => '-1001234567',
+            'notify_on_warning' => true,
+            'notify_on_danger' => true,
         ]);
 
         $this->withToken($token)->postJson('/api/v1/readings', $this->payload($device, ['kadar_co_ppm' => 85, 'status_level' => 'bahaya']))
             ->assertCreated();
 
         $this->assertSame(1, AlertNotification::where('status', 'sent')->count());
-        Http::assertSent(fn ($request) => str_contains($request['text'], 'nafas. · Bahaya') && str_contains($request['text'], '85 ppm'));
+        Http::assertSent(fn($request) => str_contains($request['text'], 'nafas. · Bahaya') && str_contains($request['text'], '85 ppm'));
     }
 
     public function test_validation_errors_are_json_even_without_an_accept_header(): void
@@ -176,4 +196,40 @@ class ReadingApiTest extends TestCase
 
         $this->assertSame('1.2.0', $device->fresh()->firmware_version);
     }
+
+    public function test_a_device_is_limited_to_twenty_requests_per_minute(): void
+    {
+        [$device, $token] = $this->deviceWithToken();
+
+        for ($i = 0; $i < 20; $i++) {
+            $this->withToken($token)->postJson('/api/v1/readings', $this->payload($device))->assertCreated();
+        }
+
+        $this->withToken($token)->postJson('/api/v1/readings', $this->payload($device))
+            ->assertStatus(429)
+            ->assertHeader('Retry-After');
+    }
+
+    public function test_the_device_limit_does_not_affect_other_devices(): void
+    {
+        [$a, $tokenA] = $this->deviceWithToken();
+        [$b, $tokenB] = $this->deviceWithToken();
+
+        for ($i = 0; $i < 20; $i++) {
+            $this->withToken($tokenA)->postJson('/api/v1/readings', $this->payload($a))->assertCreated();
+        }
+        $this->withToken($tokenA)->postJson('/api/v1/readings', $this->payload($a))->assertStatus(429);
+
+        $this->withToken($tokenB)->postJson('/api/v1/readings', $this->payload($b))->assertCreated();
+    }
+
+    public function test_requests_are_limited_per_ip_even_without_a_valid_token(): void
+    {
+        for ($i = 0; $i < 60; $i++) {
+            $this->withToken('salah')->postJson('/api/v1/readings', [])->assertUnauthorized();
+        }
+
+        $this->withToken('salah')->postJson('/api/v1/readings', [])->assertStatus(429);
+    }
+
 }

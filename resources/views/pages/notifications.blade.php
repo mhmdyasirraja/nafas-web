@@ -12,8 +12,6 @@
         @php
             $chatId = $device->telegram_chat_id;
             $maskedChatId = $chatId ? '•••• '.substr($chatId, -4) : null;
-            // Contoh pesan: selalu di atas ambang Bahaya perangkat ini, supaya konsisten dengan konfigurasi.
-            $samplePpm = $device->danger_ppm + 10;
         @endphp
 
         <div class="mx-auto max-w-6xl space-y-6">
@@ -159,27 +157,11 @@
                         <div class="px-5 pb-5 pt-3">
                             <p class="text-[10px] font-medium uppercase tracking-wider text-gray-400">Telegram · Contoh pesan</p>
 
-                            <div class="mt-3 rounded-xl border border-gray-200 bg-gray-50 p-4">
-                                <p class="text-xs text-gray-500">nafas. · Pemantauan CO</p>
-
-                                <p class="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-status-bahaya">
-                                    <span class="h-1.5 w-1.5 rounded-full bg-status-bahaya" aria-hidden="true"></span>
-                                    Bahaya
-                                </p>
-                                <p class="mt-1 text-2xl font-semibold text-gray-900">{{ $samplePpm }} ppm</p>
-
-                                <div class="mt-3 space-y-0.5 text-xs text-gray-600">
-                                    <p>{{ $device->location ?: 'Lokasi belum diisi' }}</p>
-                                    <p>{{ $device->name }}</p>
-                                    <p>{{ now('Asia/Jakarta')->translatedFormat('j M Y · H:i:s') }} WIB</p>
-                                </div>
-
-                                <p class="mt-3 border-t border-gray-200 pt-3 text-xs leading-relaxed text-status-bahaya">
-                                    Segera menuju udara segar. Tinggalkan area dan hubungi bantuan darurat bila perlu.
-                                </p>
+                                                       <div class="mt-3 rounded-xl border border-gray-200 bg-gray-50 p-4">
+                                <p class="whitespace-pre-line text-sm leading-relaxed text-gray-800">{{ $previewMessage }}</p>
                             </div>
 
-                            <p class="mt-3 text-[11px] text-gray-400">Contoh visual · tidak dikirim</p>
+                            <p class="mt-3 text-[11px] text-gray-400">Contoh pesan · tidak dikirim</p>
                         </div>
                     </section>
                 </div>
