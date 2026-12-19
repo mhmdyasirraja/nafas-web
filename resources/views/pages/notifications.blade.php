@@ -12,18 +12,21 @@
         @php
             $chatId = $device->telegram_chat_id;
             $maskedChatId = $chatId ? '•••• '.substr($chatId, -4) : null;
-            // Contoh pesan: selalu di atas ambang Bahaya perangkat ini, supaya konsisten dengan konfigurasi.
-            $samplePpm = $device->danger_ppm + 10;
+            $bag = $errors->getBag('notificationSettings');
         @endphp
 
-        <div class="mx-auto max-w-6xl space-y-6">
+        <div class="mx-auto max-w-6xl space-y-4">
+            @if (session('status'))
+                <div class="rounded-lg border border-green-200 bg-green-50 px-4 py-2 text-sm text-green-800" role="status">
+                    {{ session('status') }}
+                </div>
+            @endif
+
             {{-- Header + selector perangkat --}}
-            <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                     <h2 class="text-xl font-semibold text-gray-900">Pemberitahuan &amp; Telegram</h2>
-                    <p class="mt-1 text-sm text-gray-500">
-                        Atur cara perangkat memberi kabar, tanpa kehilangan sinyal penting.
-                    </p>
+                    <p class="text-sm text-gray-500">Atur cara perangkat memberi kabar, tanpa kehilangan sinyal penting.</p>
                 </div>
 
                 <form method="GET" action="{{ route('notifications') }}" class="sm:w-72">
@@ -40,13 +43,13 @@
                 </form>
             </div>
 
-            <div class="grid gap-6 lg:grid-cols-5">
+            <div class="grid gap-4 lg:grid-cols-5">
                 {{-- Kolom kiri --}}
-                <div class="space-y-6 lg:col-span-3">
+                <div class="space-y-4 lg:col-span-3">
 
                     {{-- Koneksi Telegram --}}
                     <section class="rounded-xl border border-gray-200 bg-white shadow-sm" aria-labelledby="telegram-heading">
-                        <div class="flex items-center justify-between gap-3 px-5 pt-5">
+                        <div class="flex items-center justify-between gap-3 px-4 pt-4">
                             <h3 id="telegram-heading" class="text-sm font-semibold text-gray-900">Koneksi Telegram</h3>
                             @if ($chatId)
                                 <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700">
@@ -61,9 +64,9 @@
                             @endif
                         </div>
 
-                        <div class="px-5 pb-5 pt-4">
+                        <div class="px-4 pb-4 pt-3">
                             <div class="flex items-center gap-3 rounded-lg border border-gray-200 p-3">
-                                <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700">
+                                <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700">
                                     <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
                                          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                         <path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7z"/>
@@ -71,7 +74,7 @@
                                 </span>
                                 <div class="min-w-0 flex-1">
                                     <p class="text-sm font-medium text-gray-900">Penerima Telegram</p>
-                                    <p class="mt-0.5 truncate font-mono text-xs text-gray-500">
+                                    <p class="truncate font-mono text-xs text-gray-500">
                                         @if ($maskedChatId)
                                             ID {{ $maskedChatId }}
                                         @else
@@ -79,76 +82,78 @@
                                         @endif
                                     </p>
                                 </div>
-                                <a href="{{ route('devices.index') }}"
-                                   class="shrink-0 rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50">
-                                    Ubah penerima
-                                </a>
+                                <button type="button" x-data=""
+                                        x-on:click.prevent="$dispatch('open-modal', 'edit-recipient')"
+                                        class="shrink-0 rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50">
+                                    {{ $chatId ? 'Ubah penerima' : 'Hubungkan Telegram' }}
+                                </button>
                             </div>
-
-                            <p class="mt-4 text-xs leading-relaxed text-gray-500">
-                                Pesan memuat lokasi, status, konsentrasi CO, dan waktu pembacaan.
-                                Tetap ikuti alarm perangkat meski pesan belum diterima.
-                            </p>
                         </div>
                     </section>
 
                     {{-- Pemicu pesan --}}
                     <section class="rounded-xl border border-gray-200 bg-white shadow-sm" aria-labelledby="trigger-heading">
-                        <div class="px-5 pt-5">
+                        <div class="px-4 pt-4">
                             <h3 id="trigger-heading" class="text-sm font-semibold text-gray-900">Pemicu pesan</h3>
                         </div>
 
-                        <dl class="mt-3 divide-y divide-gray-100 border-t border-gray-100 px-5">
-                            <div class="flex items-center justify-between gap-4 py-4">
-                                <div>
-                                    <dt class="text-sm font-medium text-gray-900">Peringatan Waspada</dt>
-                                    <dd class="mt-0.5 text-xs text-gray-500">
-                                        Kirim saat perangkat melaporkan status Waspada (mulai {{ $device->warning_ppm }} ppm).
-                                    </dd>
-                                </div>
-                                @if ($device->notify_on_warning)
-                                    <span class="shrink-0 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700">Aktif</span>
-                                @else
-                                    <span class="shrink-0 rounded-full bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-600">Nonaktif</span>
-                                @endif
-                            </div>
+                        <form method="POST" action="{{ route('notifications.update', $device) }}">
+                            @csrf
+                            @method('PATCH')
 
-                            <div class="flex items-center justify-between gap-4 py-4">
-                                <div>
-                                    <dt class="text-sm font-medium text-gray-900">Peringatan Bahaya</dt>
-                                    <dd class="mt-0.5 text-xs text-gray-500">
-                                        Kirim saat status menjadi Bahaya (di atas {{ $device->danger_ppm }} ppm), termasuk setelah Waspada.
-                                    </dd>
+                            <dl class="mt-2 divide-y divide-gray-100 border-t border-gray-100 px-4">
+                                <div class="flex items-center justify-between gap-4 py-3">
+                                    <div>
+                                        <dt id="label-warning" class="text-sm font-medium text-gray-900">Peringatan Waspada</dt>
+                                        <dd class="text-xs text-gray-500">
+                                            Kirim saat status Waspada (mulai {{ $device->warning_ppm }} ppm).
+                                        </dd>
+                                    </div>
+                                    <label class="relative inline-flex shrink-0 cursor-pointer items-center">
+                                        <input type="hidden" name="notify_on_warning" value="0">
+                                        <input type="checkbox" name="notify_on_warning" value="1" role="switch"
+                                               aria-labelledby="label-warning" class="peer sr-only"
+                                               @checked($device->notify_on_warning)>
+                                        <span class="h-6 w-11 rounded-full bg-gray-300 transition peer-checked:bg-emerald-600 peer-focus-visible:ring-2 peer-focus-visible:ring-emerald-600 peer-focus-visible:ring-offset-2 after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition peer-checked:after:translate-x-5"></span>
+                                    </label>
                                 </div>
-                                @if ($device->notify_on_danger)
-                                    <span class="shrink-0 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700">Aktif</span>
-                                @else
-                                    <span class="shrink-0 rounded-full bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-600">Nonaktif</span>
-                                @endif
-                            </div>
-                        </dl>
 
-                        {{-- Jeda per status --}}
-                        <div class="m-5 mt-2 flex gap-3 rounded-lg bg-gray-50 p-4">
-                            <svg class="mt-0.5 h-4 w-4 shrink-0 text-gray-500" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                 stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>
-                            </svg>
-                            <div>
-                                <p class="text-xs font-semibold text-gray-900">Jeda per status: minimum {{ $cooldownMinutes }} menit</p>
-                                <p class="mt-1 text-xs leading-relaxed text-gray-500">
-                                    Waspada dan Bahaya memiliki jeda terpisah. Pesan dengan status yang sama dibatasi
-                                    minimal {{ $cooldownMinutes }} menit; pesan Bahaya tidak tertahan oleh jeda Waspada.
+                                <div class="flex items-center justify-between gap-4 py-3">
+                                    <div>
+                                        <dt id="label-danger" class="text-sm font-medium text-gray-900">Peringatan Bahaya</dt>
+                                        <dd class="text-xs text-gray-500">
+                                            Kirim saat status Bahaya (di atas {{ $device->danger_ppm }} ppm), termasuk setelah Waspada.
+                                        </dd>
+                                    </div>
+                                    <label class="relative inline-flex shrink-0 cursor-pointer items-center">
+                                        <input type="hidden" name="notify_on_danger" value="0">
+                                        <input type="checkbox" name="notify_on_danger" value="1" role="switch"
+                                               aria-labelledby="label-danger" class="peer sr-only"
+                                               @checked($device->notify_on_danger)>
+                                        <span class="h-6 w-11 rounded-full bg-gray-300 transition peer-checked:bg-emerald-600 peer-focus-visible:ring-2 peer-focus-visible:ring-emerald-600 peer-focus-visible:ring-offset-2 after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition peer-checked:after:translate-x-5"></span>
+                                    </label>
+                                </div>
+                            </dl>
+
+                            <div class="flex items-center justify-between gap-3 border-t border-gray-100 px-4 py-3">
+                                <p class="text-xs text-gray-500">
+                                    Jeda per status: minimum {{ $cooldownMinutes }} menit. Bahaya tidak tertahan jeda Waspada.
                                 </p>
+                                <button type="submit"
+                                        class="shrink-0 rounded-lg bg-sidebar px-4 py-2 text-sm font-medium text-white hover:opacity-90">
+                                    Simpan perubahan
+                                </button>
                             </div>
-                        </div>
+                        </form>
                     </section>
                 </div>
 
-                {{-- Kolom kanan: pratinjau pesan --}}
-                <div class="lg:col-span-2">
+                {{-- Kolom kanan --}}
+                <div class="space-y-4 lg:col-span-2">
+
+                    {{-- Pratinjau pesan --}}
                     <section class="rounded-xl border border-gray-200 bg-white shadow-sm" aria-labelledby="preview-heading">
-                        <div class="flex items-center justify-between px-5 pt-5">
+                        <div class="flex items-center justify-between px-4 pt-4">
                             <h3 id="preview-heading" class="text-sm font-semibold text-gray-900">Pratinjau pesan</h3>
                             <svg class="h-4 w-4 text-emerald-700" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                                  stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -156,34 +161,96 @@
                             </svg>
                         </div>
 
-                        <div class="px-5 pb-5 pt-3">
-                            <p class="text-[10px] font-medium uppercase tracking-wider text-gray-400">Telegram · Contoh pesan</p>
-
-                            <div class="mt-3 rounded-xl border border-gray-200 bg-gray-50 p-4">
-                                <p class="text-xs text-gray-500">nafas. · Pemantauan CO</p>
-
-                                <p class="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-status-bahaya">
-                                    <span class="h-1.5 w-1.5 rounded-full bg-status-bahaya" aria-hidden="true"></span>
-                                    Bahaya
-                                </p>
-                                <p class="mt-1 text-2xl font-semibold text-gray-900">{{ $samplePpm }} ppm</p>
-
-                                <div class="mt-3 space-y-0.5 text-xs text-gray-600">
-                                    <p>{{ $device->location ?: 'Lokasi belum diisi' }}</p>
-                                    <p>{{ $device->name }}</p>
-                                    <p>{{ now('Asia/Jakarta')->translatedFormat('j M Y · H:i:s') }} WIB</p>
-                                </div>
-
-                                <p class="mt-3 border-t border-gray-200 pt-3 text-xs leading-relaxed text-status-bahaya">
-                                    Segera menuju udara segar. Tinggalkan area dan hubungi bantuan darurat bila perlu.
-                                </p>
+                        <div class="px-4 pb-4 pt-2">
+                            <div class="rounded-xl border border-gray-200 bg-gray-50 p-3">
+                                <p class="whitespace-pre-line text-xs leading-snug text-gray-800">{{ $previewMessage }}</p>
                             </div>
+                            <p class="mt-2 text-[11px] text-gray-400">Contoh pesan · tidak dikirim</p>
+                        </div>
+                    </section>
 
-                            <p class="mt-3 text-[11px] text-gray-400">Contoh visual · tidak dikirim</p>
+                    {{-- Pengiriman terakhir --}}
+                    <section class="rounded-xl border border-gray-200 bg-white shadow-sm" aria-labelledby="last-delivery-heading">
+                        <div class="px-4 pt-4">
+                            <h3 id="last-delivery-heading" class="text-sm font-semibold text-gray-900">Pengiriman terakhir</h3>
+                        </div>
+
+                        <div class="px-4 pb-4 pt-2">
+                            @if ($lastNotification === null)
+                                <p class="text-sm text-gray-500">Belum ada pesan yang dikirim untuk perangkat ini.</p>
+                            @else
+                                @php
+                                    $deliveryLabel = match ($lastNotification->status) {
+                                        'sent' => 'Terkirim',
+                                        'failed' => 'Gagal',
+                                        default => 'Menunggu dikirim',
+                                    };
+                                    $deliveryClass = match ($lastNotification->status) {
+                                        'sent' => 'bg-emerald-50 text-emerald-700',
+                                        'failed' => 'bg-status-bahaya/10 text-status-bahaya',
+                                        default => 'bg-gray-100 text-gray-600',
+                                    };
+                                @endphp
+                                <div class="flex items-center justify-between gap-3">
+                                    <p class="text-sm font-medium text-gray-900">Status {{ ucfirst($lastNotification->level->value) }}</p>
+                                    <span class="rounded-full px-2.5 py-1 text-xs font-medium {{ $deliveryClass }}">{{ $deliveryLabel }}</span>
+                                </div>
+                                <p class="mt-1 text-xs text-gray-500">
+                                    {{ $lastNotification->created_at->timezone('Asia/Jakarta')->locale('id')->translatedFormat('j M Y, H:i') }} WIB
+                                </p>
+                                @if ($lastNotification->status === 'failed' && filled($lastNotification->error))
+                                    <p class="mt-2 rounded-lg bg-gray-50 p-2 text-xs text-gray-700">
+                                        Alasan: {{ $lastNotification->error }}
+                                    </p>
+                                @endif
+                            @endif
                         </div>
                     </section>
                 </div>
             </div>
         </div>
+
+        {{-- Modal Ubah penerima --}}
+        <x-modal name="edit-recipient" :show="$bag->isNotEmpty()" maxWidth="md" focusable>
+            <div class="p-6">
+                <h2 class="text-lg font-medium text-gray-900">Penerima Telegram</h2>
+                <p class="mt-1 text-sm text-gray-500">
+                    Masukkan chat ID tujuan pesan untuk {{ $device->name }}. ID grup diawali tanda minus.
+                </p>
+
+                <form method="POST" action="{{ route('notifications.update', $device) }}" class="mt-5">
+                    @csrf
+                    @method('PATCH')
+
+                    <label for="telegram_chat_id" class="block text-sm font-medium text-gray-700">Chat ID baru</label>
+                    <input id="telegram_chat_id" name="telegram_chat_id" type="text" inputmode="numeric"
+                           value="{{ old('telegram_chat_id') }}" required autocomplete="off"
+                           class="mt-1 block w-full rounded-lg border-gray-300 font-mono text-sm shadow-sm focus:border-emerald-600 focus:ring-emerald-600">
+                    @foreach ($bag->get('telegram_chat_id') as $message)
+                        <p class="mt-1 text-xs text-status-bahaya">{{ $message }}</p>
+                    @endforeach
+
+                    <div class="mt-6 flex items-center justify-end gap-3">
+                        <button type="button" x-on:click="$dispatch('close')"
+                                class="text-sm text-gray-600 hover:text-gray-900">Batal</button>
+                        <button type="submit"
+                                class="rounded-lg bg-sidebar px-4 py-2 text-sm font-medium text-white hover:opacity-90">Simpan</button>
+                    </div>
+                </form>
+
+                @if ($chatId)
+                    <form method="POST" action="{{ route('notifications.update', $device) }}"
+                          class="mt-5 border-t border-gray-100 pt-4">
+                        @csrf
+                        @method('PATCH')
+                        <input type="hidden" name="telegram_chat_id" value="">
+                        <p class="text-xs text-gray-500">Pesan Telegram berhenti dikirim untuk perangkat ini. Alarm di perangkat tidak terpengaruh.</p>
+                        <button type="submit" class="mt-2 text-sm font-medium text-status-bahaya hover:opacity-80">
+                            Putuskan Telegram
+                        </button>
+                    </form>
+                @endif
+            </div>
+        </x-modal>
     @endif
 </x-app-layout>

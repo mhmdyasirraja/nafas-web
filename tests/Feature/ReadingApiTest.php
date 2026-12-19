@@ -7,6 +7,10 @@ use App\Models\Device;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\RateLimiter;
+
+
 
 class ReadingApiTest extends TestCase
 {
@@ -18,6 +22,13 @@ class ReadingApiTest extends TestCase
         [$plain, $hash] = Device::generateToken();
 
         return [Device::factory()->create(array_merge(['token_hash' => $hash], $attributes)), $plain];
+    }
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        RateLimiter::clear('ip:127.0.0.1');
     }
 
     private function payload(Device $device, array $override = []): array
@@ -96,11 +107,8 @@ class ReadingApiTest extends TestCase
         [$device, $token] = $this->deviceWithToken();
 
         $this->withToken($token)->postJson('/api/v1/readings', [
-            'kode_perangkat' => $device->device_code,
-            'sensor_status' => 'ok',
-        ])->assertStatus(422)
-            ->assertJsonValidationErrors(['nilai_adc', 'kadar_co_ppm'])
-            ->assertJsonMissingValidationErrors('status_level');
+            'kode_perangkat' => $device->device_code, 'sensor_status' => 'ok',
+        ])->assertStatus(422)->assertJsonValidationErrors(['nilai_adc', 'kadar_co_ppm', 'status_level']);
     }
 
     public function test_out_of_range_and_unknown_values_are_rejected(): void
@@ -108,13 +116,8 @@ class ReadingApiTest extends TestCase
         [$device, $token] = $this->deviceWithToken();
 
         foreach ([
-            ['nilai_adc' => 5000],
-            ['nilai_adc' => -1],
-            ['kadar_co_ppm' => -1],
-            ['kadar_co_ppm' => 9999],
-            ['status_level' => str_repeat('x', 21)],
-            ['sensor_status' => 'rusak'],
-            ['firmware_version' => str_repeat('x', 21)],
+            ['nilai_adc' => 5000], ['nilai_adc' => -1], ['kadar_co_ppm' => -1], ['kadar_co_ppm' => 9999],
+            ['status_level' => 'kritis'], ['sensor_status' => 'rusak'], ['firmware_version' => str_repeat('x', 21)],
         ] as $bad) {
             $this->withToken($token)->postJson('/api/v1/readings', $this->payload($device, $bad))
                 ->assertStatus(422);
@@ -187,4 +190,40 @@ class ReadingApiTest extends TestCase
 
         $this->assertSame('1.2.0', $device->fresh()->firmware_version);
     }
+
+    public function test_a_device_is_limited_to_twenty_requests_per_minute(): void
+    {
+        [$device, $token] = $this->deviceWithToken();
+
+        for ($i = 0; $i < 20; $i++) {
+            $this->withToken($token)->postJson('/api/v1/readings', $this->payload($device))->assertCreated();
+        }
+
+        $this->withToken($token)->postJson('/api/v1/readings', $this->payload($device))
+            ->assertStatus(429)
+            ->assertHeader('Retry-After');
+    }
+
+    public function test_the_device_limit_does_not_affect_other_devices(): void
+    {
+        [$a, $tokenA] = $this->deviceWithToken();
+        [$b, $tokenB] = $this->deviceWithToken();
+
+        for ($i = 0; $i < 20; $i++) {
+            $this->withToken($tokenA)->postJson('/api/v1/readings', $this->payload($a))->assertCreated();
+        }
+        $this->withToken($tokenA)->postJson('/api/v1/readings', $this->payload($a))->assertStatus(429);
+
+        $this->withToken($tokenB)->postJson('/api/v1/readings', $this->payload($b))->assertCreated();
+    }
+
+    public function test_requests_are_limited_per_ip_even_without_a_valid_token(): void
+    {
+        for ($i = 0; $i < 60; $i++) {
+            $this->withToken('salah')->postJson('/api/v1/readings', [])->assertUnauthorized();
+        }
+
+        $this->withToken('salah')->postJson('/api/v1/readings', [])->assertStatus(429);
+    }
+
 }
