@@ -247,7 +247,10 @@ class DashboardPageTest extends TestCase
         $user = User::factory()->create();
         Device::factory()->for($user)->create();
 
-        $this->actingAs($user)->get('/dashboard')->assertSee('minimum 10 menit');
+        $html = $this->actingAs($user)->get('/pemberitahuan')->getContent();
+
+        // Toleran terhadap pemecahan baris oleh formatter Blade (T35).
+        $this->assertMatchesRegularExpression('/minimum\s+10\s+menit/', $html);
     }
 
     public function test_range_defaults_to_one_hour(): void
@@ -489,30 +492,37 @@ class DashboardPageTest extends TestCase
             ->assertJsonPath('level', null);
     }
 
-        public function test_sensor_error_reading_stored_without_a_level_shows_the_sensor_error_state(): void
+    public function test_sensor_error_reading_stored_without_a_level_shows_the_sensor_error_state(): void
     {
         $user = User::factory()->create();
         $device = Device::factory()->for($user)->create(['last_seen_at' => now(), 'sensor_status' => 'error']);
         $device->readings()->create([
-            'co_ppm' => null, 'status_level' => null, 'sensor_status' => 'error', 'recorded_at' => now(),
+            'co_ppm' => null,
+            'status_level' => null,
+            'sensor_status' => 'error',
+            'recorded_at' => now(),
         ]);
 
         $this->actingAs($user)->get('/dashboard')
             ->assertSee('Sensor bermasalah — data mungkin tidak akurat')
-            ->assertViewHas('status', fn ($s) => $s->state === DashboardState::SensorError);
+            ->assertViewHas('status', fn($s) => $s->state === DashboardState::SensorError);
     }
 
-        public function test_telegram_events_appear_in_the_activity_feed_without_breaking_the_page(): void
+    public function test_telegram_events_appear_in_the_activity_feed_without_breaking_the_page(): void
     {
         $user = User::factory()->create();
         $device = Device::factory()->for($user)->create();
         $device->events()->create([
-            'type' => EventType::TelegramSent, 'level' => 'bahaya',
-            'message' => 'Telegram terkirim · Bahaya', 'occurred_at' => now(),
+            'type' => EventType::TelegramSent,
+            'level' => 'bahaya',
+            'message' => 'Telegram terkirim · Bahaya',
+            'occurred_at' => now(),
         ]);
         $device->events()->create([
-            'type' => EventType::TelegramFailed, 'level' => 'waspada',
-            'message' => 'Telegram gagal terkirim · Waspada', 'occurred_at' => now()->subMinute(),
+            'type' => EventType::TelegramFailed,
+            'level' => 'waspada',
+            'message' => 'Telegram gagal terkirim · Waspada',
+            'occurred_at' => now()->subMinute(),
         ]);
 
         $this->actingAs($user)->get('/dashboard')

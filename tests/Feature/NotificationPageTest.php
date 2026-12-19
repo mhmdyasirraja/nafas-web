@@ -70,12 +70,15 @@ class NotificationPageTest extends TestCase
             ->assertDontSee('999888777');
     }
 
-   public function test_cooldown_text_comes_from_config(): void
+    public function test_cooldown_text_comes_from_config(): void
     {
         config(['nafas.alert_cooldown_seconds' => 600]);
         $user = User::factory()->create();
         Device::factory()->for($user)->create();
 
-        $this->actingAs($user)->get('/pemberitahuan')->assertSee('minimum 10 menit');
+        $html = $this->actingAs($user)->get('/pemberitahuan')->getContent();
+
+        // Toleran terhadap pemecahan baris oleh formatter Blade (T35).
+        $this->assertMatchesRegularExpression('/minimum\s+10\s+menit/', $html);
     }
 }

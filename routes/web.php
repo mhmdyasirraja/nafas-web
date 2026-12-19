@@ -24,12 +24,13 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/riwayat', [HistoryController::class, 'index'])->name('history');
     Route::get('/riwayat/data', [HistoryController::class, 'data'])->name('history.data');
-    Route::view('/pemberitahuan', 'pages.notifications')->name('notifications');
     Route::resource('perangkat', DeviceController::class)
         ->parameters(['perangkat' => 'device'])
         ->names('devices')
         ->only(['index', 'store', 'update', 'destroy']);
     Route::get('/pemberitahuan', [NotificationSettingsController::class, 'index'])->name('notifications');
+    Route::patch('/pemberitahuan/{device}', [NotificationSettingsController::class, 'update'])
+        ->name('notifications.update');
 });
 
 require __DIR__ . '/auth.php';
